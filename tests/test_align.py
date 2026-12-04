@@ -86,6 +86,15 @@ def test_clip_to_window_inclusive_bounds() -> None:
     assert out.name == "x"
 
 
+def test_clip_to_window_includes_the_full_utc_day() -> None:
+    for tz in (None, "UTC", "America/New_York"):
+        utc = pd.date_range("2020-01-02 12:00", periods=2, freq="12h", tz="UTC")
+        index = utc.tz_convert(tz) if tz else utc.tz_localize(None)
+        series = pd.Series([1, 2], index=index)
+        result = clip_to_window(series, date(2020, 1, 2), date(2020, 1, 2))
+        pd.testing.assert_series_equal(result, series.iloc[:1])
+
+
 def test_clip_to_window_none_bounds_are_unbounded() -> None:
     s = _s(list(range(5)))
     assert list(clip_to_window(s, None, None).values) == list(range(5))
