@@ -1,9 +1,12 @@
 # Methods {#sec:methods}
 
-The alignment layer joins daily series by date. An activity series can
-include a known zero-count day. A missing geophysical observation lacks a
-measured magnitude. The paired analysis retains dates with observations for
-the comparison, preserving these distinct meanings.
+The metric loaders retain every observation whose UTC calendar date falls
+between the run's start and end dates, including both dates. For example,
+a timestamp just before midnight in New York can fall on the next UTC
+date. A run ending on the earlier date excludes it. The alignment layer
+then joins the daily series by date. A known zero-count activity day can
+enter the paired analysis. A date with a missing geophysical measurement
+is omitted from the paired analysis.
 
 Reports include Pearson correlation for a linear association, Spearman
 correlation for rank association, and Kendall correlation for concordance.
