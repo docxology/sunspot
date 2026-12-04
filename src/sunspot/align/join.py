@@ -21,11 +21,13 @@ def clip_to_window(
     if s.empty:
         return s
     idx = pd.DatetimeIndex(s.index)
+    days = idx.tz_convert("UTC").tz_localize(None) if idx.tz is not None else idx
+    days = days.normalize()
     mask = pd.Series(True, index=idx)
     if since is not None:
-        mask &= idx >= pd.Timestamp(since)
+        mask &= days >= pd.Timestamp(since).normalize()
     if until is not None:
-        mask &= idx <= pd.Timestamp(until)
+        mask &= days <= pd.Timestamp(until).normalize()
     out = s.loc[mask.values]
     out.name = s.name
     return out
