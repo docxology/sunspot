@@ -13,9 +13,19 @@ uv run --no-sync ruff check src tests scripts
 uv run --no-sync pytest -q -m 'not integration'
 ```
 
-The offline tests use saved solar-source parser snippets and synthetic
-daily series for report tests. Integration tests use external services and
-are excluded in the default profile. Existing
+The default pytest run excludes tests marked `integration`. Two CLI date-default
+tests can still try to fetch solar data when the cache is empty. For a run that
+skips those requests, use this selection from the repository root.
+
+```sh
+uv run --no-sync pytest -q -m 'not integration' \
+  --deselect=tests/test_cli_defaults.py::test_since_defaults_to_first_commit_date \
+  --deselect=tests/test_cli_defaults.py::test_until_defaults_to_today
+```
+
+Parser tests use saved source snippets. Report tests use synthetic daily series.
+See the [test guide](../tests/README.md) for test coverage and the opt-in
+live integration test. Existing
 [author report artifacts](../report/docxology/README.md) can be inspected
 directly as JSON, CSV, and PNG files.
 
