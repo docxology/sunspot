@@ -1,5 +1,7 @@
 # AGENTS — repository root
 
+Treat correlations as exploratory associations. Use public activity only, align by UTC day and keep any inference about causality out of reports. Run `uv sync --all-groups`, `uv run ruff check src tests` and `uv run pytest -q` before submitting. The default suite is offline. Run live integration tests separately only when requested.
+
 | path | content |
 |------|---------|
 | `src/sunspot/` | Python package: CLI (`correlate` + `cohort`), `correlate/` (package) + `cohort.py`, `config.py`, `cohort_presets.py`, `datasets/`, `github/`, `align/`, `stats/`, `tables.py`, `viz/` (incl. `viz/cohort.py`) |
@@ -68,3 +70,8 @@ see `output/github_data/README.md`. Set `SUNSPOT_COMMIT_SERIES` (CSV tree) or
 - Cohort among-user output includes `analysis/multi_user_associations.csv` with one row per (user, metric) and an `insufficient_active` column when the user is below `min_active_days` (missing `rho`/`p` for those rows). When the among-user block runs, the pipeline also writes per-metric `correlation_distribution_{metric}.*` under `visualizations/cohort/` and `analysis/`, and records `correlation_distribution` in `statistics/report.json`. See `docs/large_cohort.md` for `large_cohort` tradeoffs and skipped plots.
 
 The [documentation index](docs/README.md) links to the [offline verification guide](docs/quickstart.md).
+
+## Outputs and caches
+
+
+Run directories under `output/correlate/` are untracked scratch space. What *is* versioned under `output/`: the `README.md` / `AGENTS.md` layout stubs, the `github_data/` per-repo commit-CSV tree (the `github_cache.sqlite3` dedup DB is ignored via `*.sqlite`), `_logs/` notes, and the cohort run logs / login lists. The CLI default run root is `output/correlate/{user}__{since}__{until}/`. GitHub per-repo commit CSVs + dedup sqlite default to `output/github_data/`.
