@@ -56,7 +56,7 @@ uv run ruff check src tests
 uv run pytest -q
 ```
 
-This matches [`CLAUDE.md`](../CLAUDE.md) and what GitHub Actions runs. Optional: `uv run pytest -m integration` to run only tests marked `integration` (intended for cases that need network or a GitHub token).
+This matches [`AGENTS.md`](../AGENTS.md) and what GitHub Actions runs. Optional: `uv run pytest -m integration` to run only tests marked `integration` (intended for cases that need network or a GitHub token).
 
 ---
 
@@ -75,5 +75,5 @@ After editing the workflow, validate with Actions on a branch or a fork before m
 ## Related docs
 
 - [Root `README.md`](../README.md) — project overview and how to run the `sunspot` CLI.
-- [`CLAUDE.md`](../CLAUDE.md) — contributor commands, architecture sketch, and cache paths.
+- [`AGENTS.md`](../AGENTS.md) — contributor commands, architecture sketch, and cache paths.
 - [`SPEC.md`](../SPEC.md) — product scope and non-goals (e.g. causal inference out of v1).
