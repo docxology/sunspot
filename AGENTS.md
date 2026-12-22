@@ -1,6 +1,8 @@
 # AGENTS — repository root
 
-Treat correlations as exploratory associations. Use public activity only, align by UTC day and keep any inference about causality out of reports. Run `uv sync --all-groups`, `uv run ruff check src tests` and `uv run pytest -q` before submitting. The default suite is offline. Run live integration tests separately only when requested.
+Treat correlations as exploratory associations. Use public activity only, align by UTC day and keep any inference about causality out of reports.
+
+Before submitting, follow the [setup and verification guide](docs/quickstart.md). Install with `uv sync --locked --all-groups`, then run `uv run --no-sync ruff check src tests` and `uv run --no-sync pytest -q` to match the CI check scope. Pytest excludes `integration` tests by default. Two CLI date-default tests can still attempt solar-data fetches on an empty cache. Use the quickstart’s explicit deselections when a run must avoid those requests. Run the live integration selection only when requested. The [test guide](tests/README.md) describes the fixture and network boundaries.
 
 | path | content |
 |------|---------|
