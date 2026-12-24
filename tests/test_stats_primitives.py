@@ -61,6 +61,44 @@ def test_pacf_values_ar1_has_single_spike() -> None:
     assert all(abs(pacf[k]) < 0.25 for k in range(3, 11))
 
 
+def _yule_walker_pacf(acf: np.ndarray) -> np.ndarray:
+    """Textbook Durbin–Levinson recursion on a sample ACF."""
+    n_lags = acf.size - 1
+    pacf = np.zeros(n_lags + 1)
+    pacf[0] = 1.0
+    if n_lags == 0:
+        return pacf
+    phi = np.array([acf[1]])
+    pacf[1] = phi[0]
+    for k in range(2, n_lags + 1):
+        num = acf[k] - float(np.dot(phi, acf[1:k][::-1]))
+        den = 1.0 - float(np.dot(phi, acf[1:k]))
+        pkk = num / den
+        phi = np.concatenate([phi - pkk * phi[::-1], [pkk]])
+        pacf[k] = pkk
+    return pacf
+
+
+def test_pacf_matches_durbin_levinson_for_ar3() -> None:
+    """Regression: the denominator must use acf[1:k], not its reverse."""
+    rng = np.random.default_rng(42)
+    n = 20000
+    e = rng.normal(size=n)
+    x = np.zeros(n)
+    for i in range(3, n):
+        x[i] = -0.7 * x[i - 1] + 0.7 * x[i - 2] + 0.7 * x[i - 3] + e[i]
+    s = pd.Series(x[500:], index=pd.date_range("2000-01-01", periods=n - 500, freq="D"))
+
+    pacf, _ = pacf_values(s, n_lags=5)
+    acf, _ = acf_values(s, n_lags=5)
+    assert np.allclose(pacf, _yule_walker_pacf(acf), atol=1e-9)
+    # True AR(3): PACF spikes at lags 1–3, then cuts off. The old reversed
+    # denominator gave ~0.19 at lag 3 instead of ~0.70.
+    assert abs(pacf[1] - (-0.7)) < 0.08
+    assert abs(pacf[3] - 0.7) < 0.12
+    assert all(abs(pacf[k]) < 0.08 for k in (4, 5))
+
+
 def test_ar1_prewhiten_short_series_degenerates_gracefully() -> None:
     idx = pd.date_range("2020-01-01", periods=5, freq="D")
     a = pd.Series([1.0, 2.0, 3.0, 4.0, 5.0], index=idx, name="a")
@@ -159,3 +197,51 @@ def test_band_power_empty_periodogram_is_zero() -> None:
     # Constant series → empty periodogram
     assert p.power.size == 0
     assert band_power(p, min_period_days=5, max_period_days=15) == 0.0
+
+
+def test_band_power_weights_by_frequency_bandwidth() -> None:
+    """A flat spectrum should split power by frequency bandwidth, not grid points."""
+    from sunspot.stats.spectral import Periodogram
+
+    periods = np.geomspace(4.0, 2000.0, 1500)
+    p = Periodogram(
+        periods_days=periods,
+        power=np.ones_like(periods),
+        method="lomb-scargle",
+        n=2000,
+        dominant_period_days=4.0,
+    )
+    total_bw = 1.0 / 4.0 - 1.0 / 2000.0
+    weekly = band_power(p, min_period_days=6, max_period_days=8)
+    annual = band_power(p, min_period_days=330, max_period_days=400)
+    assert abs(weekly - (1.0 / 6.0 - 1.0 / 8.0) / total_bw) < 0.01
+    assert abs(annual - (1.0 / 330.0 - 1.0 / 400.0) / total_bw) < 0.001
+    # Log-grid point counting gave weekly/annual ≈ 1.5; frequency weighting gives ≈ 79.
+    assert weekly > 20.0 * annual
+
+
+def test_band_power_white_noise_scales_with_bandwidth() -> None:
+    n = 2000
+    idx = pd.date_range("2010-01-01", periods=n, freq="D")
+    rng = np.random.default_rng(7)
+    p = lomb_scargle_periodogram(
+        pd.Series(rng.normal(size=n), index=idx),
+        min_period_days=4,
+        n_freqs=1500,
+    )
+    weekly = band_power(p, min_period_days=6, max_period_days=8)
+    annual = band_power(p, min_period_days=330, max_period_days=400)
+    assert weekly > 10.0 * annual
+
+
+def test_solar_cycle_band_is_reachable_for_long_series() -> None:
+    n = 16 * 365
+    idx = pd.date_range("2000-01-01", periods=n, freq="D")
+    t = np.arange(n, dtype=float)
+    rng = np.random.default_rng(0)
+    y = np.sin(2.0 * np.pi * t / 4015.0) + 0.1 * rng.normal(size=n)
+    p = lomb_scargle_periodogram(pd.Series(y, index=idx), min_period_days=4, n_freqs=1500)
+    assert p.periods_days.max() >= 4380.0
+    frac = band_power(p, min_period_days=3650, max_period_days=4380)
+    assert np.isfinite(frac)
+    assert frac > 0.05

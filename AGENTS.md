@@ -2,7 +2,7 @@
 
 Treat correlations as exploratory associations. Use public activity only, align by UTC day and keep any inference about causality out of reports.
 
-Before submitting, follow the [setup and verification guide](docs/quickstart.md). Install with `uv sync --locked --all-groups`, then run `uv run --no-sync ruff check src tests` and `uv run --no-sync pytest -q` to match the CI check scope. Pytest excludes `integration` tests by default. Two CLI date-default tests can still attempt solar-data fetches on an empty cache. Use the quickstart’s explicit deselections when a run must avoid those requests. Run the live integration selection only when requested. The [test guide](tests/README.md) describes the fixture and network boundaries.
+Before submitting, follow the [setup and verification guide](docs/quickstart.md). Install with `uv sync --locked --all-groups`, then run `uv run --no-sync ruff check src tests scripts` and `uv run --no-sync pytest -q` to match the CI check scope. Pytest excludes `integration` tests by default. Two CLI date-default tests can still attempt solar-data fetches on an empty cache. Use the quickstart’s explicit deselections when a run must avoid those requests. Run the live integration selection only when requested. The [test guide](tests/README.md) describes the fixture and network boundaries.
 
 | path | content |
 |------|---------|
@@ -10,7 +10,7 @@ Before submitting, follow the [setup and verification guide](docs/quickstart.md)
 | `docs/` | Modular reference: API (`docs/api/*.md`), topical method notes (`docs/methods/`), per-dataset references (`docs/measures/`); index in `docs/README.md` |
 | `tests/` | Pytest: parsers on real-style fixtures; offline report tests with synthetic activity and solar-like series |
 | `pyproject.toml` | `uv` project; `sunspot` script → `sunspot.cli:main` |
-| `.github/workflows/ci.yml` | `uv sync --all-groups`, `ruff check`, `pytest` |
+| `.github/workflows/ci.yml` | `uv sync --locked --all-groups`, `ruff check src tests scripts`, `pytest` |
 
 **Public CLI:**
 
@@ -56,8 +56,8 @@ keyword args: `since`, `until`, `metrics`, `out_dir`,
 multi-user window, `min_active_days` / `large_cohort` keyword args. Guide: [docs/large_cohort.md](docs/large_cohort.md).
 
 **Caching:** SILSO/OMNI URL files under `~/.cache/sunspot/url/` (set `XDG_CACHE_HOME`
-to move the `sunspot` directory). **GitHub** per-repo commit CSVs and the commit dedup
-DB default to **`output/github_data/`** (`commit_series/`, `github_cache.sqlite3`);
+to move the `sunspot` directory). **GitHub** per-repo commit CSVs and the commit-seen
+audit DB default to **`output/github_data/`** (`commit_series/`, `github_cache.sqlite3`);
 see `output/github_data/README.md`. Set `SUNSPOT_COMMIT_SERIES` (CSV tree) or
 `SUNSPOT_CACHE` (parent of `github_cache.sqlite3`) to override; legacy
 `~/.cache/sunspot/commit_series/` is still read for cache hits.
@@ -76,4 +76,4 @@ The [documentation index](docs/README.md) links to the [offline verification gui
 ## Outputs and caches
 
 
-Run directories under `output/correlate/` are untracked scratch space. What *is* versioned under `output/`: the `README.md` / `AGENTS.md` layout stubs, the `github_data/` per-repo commit-CSV tree (the `github_cache.sqlite3` dedup DB is ignored via `*.sqlite`), `_logs/` notes, and the cohort run logs / login lists. The CLI default run root is `output/correlate/{user}__{since}__{until}/`. GitHub per-repo commit CSVs + dedup sqlite default to `output/github_data/`.
+Run directories under `output/correlate/` are untracked scratch space. What *is* versioned under `output/`: the `README.md` / `AGENTS.md` layout stubs, the `github_data/` per-repo commit-CSV tree (the `github_cache.sqlite3` commit-seen audit DB is ignored via `*.sqlite`), `_logs/` notes, and the cohort run logs / login lists. The CLI default run root is `output/correlate/{user}__{since}__{until}/`. GitHub per-repo commit CSVs + commit-seen sqlite default to `output/github_data/`. The commit-seen table records `(user, repo, sha)` for auditing; `__all__` is the plain per-repo sum (a commit pushed to two owned repos is counted in each).

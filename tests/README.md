@@ -21,8 +21,8 @@ hourly line, GitHub commit JSON) so format drift produces a failing parse.
   fetch. Mark new integration tests that require network access with
   `@pytest.mark.integration`.
 
-The tracked CI workflow configures `uv run ruff check src tests` and
-`uv run pytest -q`. Pytest applies `-m "not integration"` from `pyproject.toml`.
+The tracked CI workflow configures `uv run --no-sync ruff check src tests scripts` and
+`uv run --no-sync pytest -q`. Pytest applies `-m "not integration"` from `pyproject.toml`.
 To select live integration tests, run `uv run pytest -m integration`.
 Select both groups with `uv run pytest -m "integration or not integration"`.
 

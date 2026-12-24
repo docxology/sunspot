@@ -28,7 +28,11 @@ def github_headers() -> dict[str, str]:
 
 def default_sqlite_path() -> Path:
     """
-    Deduplication DB for (user, repo, sha) seen while walking ``/commits``.
+    Commit-seen log DB for (user, repo, sha) observed while walking ``/commits``.
+
+    The table records SHAs for auditing and is not read back for cross-repo
+    deduplication; ``public_commit_time_series`` aggregates per-repo series by
+    summing them.
 
     Default: ``output/github_data/github_cache.sqlite3`` (same tree as
     :func:`sunspot.github.commit_cache.github_data_dir`) so GitHub state is

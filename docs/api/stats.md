@@ -12,11 +12,11 @@
 | `pearson_with_ci(a, b, *, alpha=0.05) -> (r, lo, hi, p, n)` | Fisher-z CI; small `n` or `abs(r) >= 1` may yield NaN bounds. |
 | `spearman_with_ci(a, b, *, alpha=0.05) -> (rho, lo, hi, p, n)` | Bonett–Wright Fisher-z CI. |
 | `bootstrap_corr_ci(a, b, *, method="pearson", n_boot=1000, seed=0, alpha=0.05) -> (point, lo, hi)` | Percentile bootstrap CI (Pearson, Spearman or Kendall). |
-| `ar1_prewhiten(a, b) -> (ax, bx)` | Joint AR(1) residualisation; drops the burned-in lag. |
-| `cross_correlation_function(a, b, *, max_lag=60, method="pearson", prewhiten=True) -> CCFResult` | Cross-correlation up to ±`max_lag` with Bartlett ±95 % envelope. |
+| `ar1_prewhiten(a, b) -> (a', b', phi_a, phi_b)` | Joint AR(1) residualisation: estimates `phi_a`, `phi_b` and filters both series with the same `phi_a` Box–Jenkins filter; drops the burned-in lag. |
+| `cross_correlation_function(a, b, *, max_lag=60, method="pearson", prewhiten=False) -> CCFResult` | Cross-correlation up to ±`max_lag` with Bartlett ±95 % envelope. |
 | `partial_correlation(a, b, controls, *, method="pearson") -> (rho, p, n)` | Pearson or Spearman partial correlation via OLS residuals, where `controls` is a list of aligned `Series`. |
-| `acf_values(x, *, n_lags=60) -> np.ndarray` | Autocorrelation up to `n_lags`. |
-| `pacf_values(x, *, n_lags=60) -> np.ndarray` | Partial autocorrelation (Yule–Walker) up to `n_lags`. |
+| `acf_values(x, *, n_lags=60) -> (np.ndarray, float)` | Autocorrelation up to `n_lags`; returns `(acf, ci_band)` where `ci_band` is the ±95 % white-noise band `1.96/sqrt(n)`. |
+| `pacf_values(x, *, n_lags=30) -> (np.ndarray, float)` | Partial autocorrelation (Yule–Walker) up to `n_lags`; returns `(pacf, ci_band)`. |
 | `lag_window_grid(commits, metric, *, lags=None, windows=None, method="spearman")` | Returns `(grid, lags, windows)`; median rolling corr in each (lag, window) cell. |
 | `cross_metric_corr_matrix(frame, *, method="spearman") -> pd.DataFrame` | Square symmetric matrix. |
 | `fdr_on_pvalues(p, *, q=0.1) -> np.ndarray[bool]` | Benjamini–Hochberg two-sided. |
@@ -29,9 +29,9 @@
 | name | description |
 |------|-------------|
 | `Periodogram` | Dataclass: `periods_days`, `power`, `method`, `n`, `dominant_period_days`; `.top_k(k)` returns the top peaks. |
-| `lomb_scargle_periodogram(s, *, min_period_days=4.0, max_period_days=None, n_freqs=1500, standardize=True) -> Periodogram` | Lomb–Scargle on uneven daily-cadence input; log-spaced period grid in `[min_period_days, min(max_period_days, n)/2]`. Constant input → empty result. |
+| `lomb_scargle_periodogram(s, *, min_period_days=4.0, max_period_days=None, n_freqs=1500, standardize=True) -> Periodogram` | Lomb–Scargle on uneven daily-cadence input; log-spaced period grid in `[min_period_days, min(max_period_days, span)]` where `span` is the series time span in days (Rayleigh limit). Constant input → empty result. |
 | `dominant_period(p: Periodogram) -> float` | Convenience accessor for the peak period. |
-| `band_power(p, *, min_period_days, max_period_days) -> float` | Fraction of total LS power inside the `[lo, hi]` period band. Argument order is swap-invariant. Empty periodogram → `0.0`; empty band / zero total → `NaN`. |
+| `band_power(p, *, min_period_days, max_period_days) -> float` | Frequency-integrated fraction of total LS power inside the `[lo, hi]` period band (each grid point weighted by its frequency-bin width, so a flat spectrum gives bandwidth share). Argument order is swap-invariant. Empty periodogram → `0.0`; empty band / zero total → `NaN`. |
 
 ## `per_repo` ([`per_repo.py`](../../src/sunspot/stats/per_repo.py))
 

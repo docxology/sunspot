@@ -6,7 +6,7 @@ tar/rsync to reuse fetches and avoid extra API work on another machine.
 | path | role |
 |------|------|
 | `commit_series/{login}/` | Per-repo daily commit-count CSVs + `.meta.json` (window-specific filenames). |
-| `github_cache.sqlite3` | SHA dedup while paging `/repos/{owner}/{repo}/commits` (unless overridden). |
+| `github_cache.sqlite3` | Commit-seen audit log recording `(user, repo, sha)` seen while paging `/repos/{owner}/{repo}/commits` (unless overridden). It is not read back for deduplication; `__all__` is the per-repo sum. |
 
 **Overrides**
 

@@ -12,10 +12,10 @@
 | `pearson_with_ci` | function | `(a, b, *, alpha=0.05) -> (r, lo, hi, p, n)` — Pearson r with Fisher-z 95 % CI |
 | `spearman_with_ci` | function | `(a, b, *, alpha=0.05) -> (rho, lo, hi, p, n)` — Spearman ρ with Bonett–Wright Fisher-z CI |
 | `bootstrap_corr_ci` | function | `(a, b, *, method='pearson', n_boot=1000, seed=0, alpha=0.05) -> (point, lo, hi)` — percentile bootstrap CI |
-| `ar1_prewhiten` | function | `(a, b) -> (ax, bx)` — joint AR(1) residualisation, drops the burned-in lag |
-| `cross_correlation_function` | function | `(a, b, *, max_lag=60, method='pearson', prewhiten=True) -> CCFResult` — CCF with Bartlett ±95 % envelope |
+| `ar1_prewhiten` | function | `(a, b) -> (a', b', phi_a, phi_b)` — joint AR(1) residualisation with the same `phi_a` Box–Jenkins filter for both series; drops the burned-in lag |
+| `cross_correlation_function` | function | `(a, b, *, max_lag=60, method='pearson', prewhiten=False) -> CCFResult` — CCF with Bartlett ±95 % envelope |
 | `partial_correlation` | function | `(a, b, controls: list[Series], *, method='pearson') -> (rho, p, n)` — Pearson or Spearman partial correlation via OLS residuals |
-| `acf_values` / `pacf_values` | function | `(x, n_lags=60) -> ndarray` — autocorrelation / partial autocorrelation up to `n_lags` |
+| `acf_values` / `pacf_values` | function | `(x, *, n_lags=60/30) -> (ndarray, ci_band)` — autocorrelation / partial autocorrelation up to `n_lags` |
 | `lag_window_grid` | function | `(commits, metric, *, lags, windows, method='spearman') -> (grid, lags, windows)` — median rolling correlation across a `lag × window` grid |
 | `cross_metric_corr_matrix` | function | `(frame, *, method='spearman') -> DataFrame` — square pairwise NaN-safe matrix |
 | `rolling_pearson` | function | `(a, b, window) -> Series` — uses `align.join_on_dates` |
@@ -40,9 +40,9 @@ All MI values are in **nats** (natural-log basis).
 | name | kind | signature / description |
 |------|------|-------------------------|
 | `Periodogram` | dataclass | `periods_days`, `power`, `method`, `n`, `dominant_period_days`; `.top_k(k)` |
-| `lomb_scargle_periodogram` | function | `(s, *, min_period_days=4.0, max_period_days=None, n_freqs=1500, standardize=True) -> Periodogram` — log-spaced grid in `[min_period_days, min(max_period_days, n)/2]`; drops NaN days; constant input → empty result |
+| `lomb_scargle_periodogram` | function | `(s, *, min_period_days=4.0, max_period_days=None, n_freqs=1500, standardize=True) -> Periodogram` — log-spaced grid in `[min_period_days, min(max_period_days, span)]` (span = series time span in days); drops NaN days; constant input → empty result |
 | `dominant_period` | function | `(p: Periodogram) -> float` — convenience accessor for the peak period |
-| `band_power` | function | `(p, *, min_period_days, max_period_days) -> float` — fraction of total LS power inside the `[lo, hi]` band. Argument order is swap-invariant. Empty periodogram → `0.0`; empty band / zero total → `NaN` |
+| `band_power` | function | `(p, *, min_period_days, max_period_days) -> float` — frequency-integrated fraction of LS power inside the `[lo, hi]` band (frequency-bin-width weights). Argument order is swap-invariant. Empty periodogram → `0.0`; empty band / zero total → `NaN` |
 
 ## `per_repo.py`
 

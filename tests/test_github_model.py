@@ -1,9 +1,11 @@
 import json
+import sqlite3
 from datetime import date
 from pathlib import Path
 from unittest.mock import MagicMock
 
 import httpx
+import pytest
 
 from sunspot.github import commits as gh
 from sunspot.github.commits import (
@@ -171,6 +173,104 @@ def test_get_retries_on_transient_request_error(monkeypatch) -> None:
     r = _get(c, "/foo", {})
     assert r.status_code == 200
     assert c.get.call_count == 3
+
+
+def test_get_raises_after_bounded_rate_limit_retries(monkeypatch) -> None:
+    monkeypatch.setattr("sunspot.github.commits.time.sleep", lambda _s: None)
+    calls = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        return httpx.Response(
+            403,
+            json={"message": "API rate limit exceeded"},
+            headers={"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1700000000"},
+        )
+
+    client = _client_with(httpx.MockTransport(handler))
+    try:
+        with pytest.raises(RuntimeError, match="rate limit persisted"):
+            _get(client, "/repos/alice/project/commits", {})
+    finally:
+        client.close()
+    assert calls["n"] == gh._MAX_RATE_LIMIT_RETRIES + 1
+
+
+def test_get_recovers_after_rate_limit(monkeypatch) -> None:
+    monkeypatch.setattr("sunspot.github.commits.time.sleep", lambda _s: None)
+    limited = httpx.Response(
+        403,
+        json={"message": "API rate limit exceeded"},
+        headers={"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1700000000"},
+    )
+    ok = httpx.Response(200, json={}, headers={"X-RateLimit-Remaining": "55"})
+    c = MagicMock()
+    c.get = MagicMock(side_effect=[limited, ok])
+    r = _get(c, "/foo", {})
+    assert r.status_code == 200
+    assert c.get.call_count == 2
+
+
+def test_iter_commits_records_commit_seen_audit_log(tmp_path, monkeypatch) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = [{"sha": "abc123", "commit": {"author": {"date": "2024-01-15T12:30:00Z"}}}]
+        return httpx.Response(200, json=body, headers={"X-RateLimit-Remaining": "30"})
+
+    monkeypatch.setenv("SUNSPOT_CACHE", str(tmp_path))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setattr("sunspot.github.commits.time.sleep", lambda _s: None)
+    client = _client_with(httpx.MockTransport(handler))
+    try:
+        rows = list(
+            iter_commits(
+                "alice",
+                "alice/project",
+                "main",
+                since=date(2024, 1, 1),
+                until=date(2024, 1, 31),
+                client=client,
+            )
+        )
+    finally:
+        client.close()
+    assert [sha for sha, _ in rows] == ["abc123"]
+    with sqlite3.connect(tmp_path / "github_cache.sqlite3") as cx:
+        recorded = cx.execute("SELECT user_login, repo, sha FROM commit_seen").fetchall()
+    assert recorded == [("alice", "alice/project", "abc123")]
+
+
+def test_public_commit_time_series_sums_shared_sha_across_repos(tmp_path, monkeypatch) -> None:
+    """Documented aggregate: ``__all__`` is the plain per-repo sum."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = [{"sha": "shared", "commit": {"author": {"date": "2024-01-15T12:30:00Z"}}}]
+        return httpx.Response(200, json=body, headers={"X-RateLimit-Remaining": "30"})
+
+    client = _client_with(httpx.MockTransport(handler))
+    monkeypatch.setenv("SUNSPOT_CACHE", str(tmp_path))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setattr("sunspot.github.commits.time.sleep", lambda _s: None)
+    monkeypatch.setattr(
+        gh,
+        "list_public_repos",
+        lambda _user: [
+            {"full_name": "alice/one", "default_branch": "main"},
+            {"full_name": "alice/two", "default_branch": "main"},
+        ],
+    )
+    monkeypatch.setattr(gh, "http_client", lambda: client)
+    try:
+        series = gh.public_commit_time_series(
+            "alice",
+            since=date(2024, 1, 1),
+            until=date(2024, 1, 31),
+            use_commit_cache=False,
+        )
+    finally:
+        client.close()
+    assert series["alice/one"].sum() == 1.0
+    assert series["alice/two"].sum() == 1.0
+    assert series["__all__"].sum() == 2.0
 
 
 def test_list_public_repos_empty_on_404(tmp_path, monkeypatch) -> None:
