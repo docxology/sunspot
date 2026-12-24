@@ -346,7 +346,7 @@ def pacf_values(x: pd.Series, *, n_lags: int = 30) -> tuple[np.ndarray, float]:
     phi.append(np.array([acf[1]]))
     for k in range(2, n_lags + 1):
         prev = phi[-1]
-        denom = 1.0 - float(np.dot(prev, acf[1:k][::-1]))
+        denom = 1.0 - float(np.dot(prev, acf[1:k]))
         if abs(denom) < 1e-12:
             pacf[k] = 0.0
             phi.append(np.zeros(k))

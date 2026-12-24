@@ -66,6 +66,51 @@ def test_until_defaults_to_today(tmp_path: Path, monkeypatch) -> None:
     assert (out / "statistics" / "report.json").is_file()
 
 
+def test_utc_today_uses_utc_calendar_date(monkeypatch) -> None:
+    from datetime import datetime, timezone
+
+    from sunspot import timeutil
+
+    class FakeDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            if tz is None:
+                # Local clock (e.g. UTC+14) is already on the next calendar day.
+                return datetime(2026, 12, 25, 13, 30)
+            return datetime(2026, 12, 24, 23, 30, tzinfo=timezone.utc).astimezone(tz)
+
+    monkeypatch.setattr(timeutil, "datetime", FakeDateTime)
+    assert timeutil.utc_today() == date(2026, 12, 24)
+
+
+def test_until_default_uses_utc_today(tmp_path: Path, monkeypatch) -> None:
+    """--until omitted resolves through utc_today(), not the local date."""
+    seen: dict[str, date] = {}
+    monkeypatch.setattr(cli_mod, "utc_today", lambda: date(2030, 1, 2))
+
+    def fake_commits(_user, *, since, until, **_kwargs):
+        seen["until"] = until
+        idx = pd.date_range(pd.Timestamp(since), pd.Timestamp(until), freq="D")
+        s = pd.Series(0.0, index=idx, name="commits")
+        return {"__all__": s, "a/r": s}
+
+    monkeypatch.setattr(cor, "public_commit_time_series", fake_commits)
+    runner = CliRunner()
+    out = tmp_path / "run"
+    result = runner.invoke(
+        app,
+        [
+            "correlate", "alice",
+            "--since", "2029-12-01",
+            "--metrics", "f107",
+            "--out", str(out),
+            "--no-mosaic", "--no-spectral", "--no-acf",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    assert seen["until"] == date(2030, 1, 2)
+
+
 def test_since_resolution_failure_is_reported(tmp_path: Path, monkeypatch) -> None:
     """If first_commit_date returns None we fail loudly with a useful hint."""
     monkeypatch.setattr(cli_mod, "first_commit_date", lambda *_a, **_kw: None)

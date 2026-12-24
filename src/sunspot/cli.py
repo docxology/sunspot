@@ -19,6 +19,7 @@ from sunspot.correlate import default_correlate_dir, run_correlation_report
 from sunspot.github.client import has_github_token
 from sunspot.github.commits import first_commit_date
 from sunspot.logutil import configure_sunspot_logging, parse_log_level
+from sunspot.timeutil import utc_today
 
 app = typer.Typer(
     help="Correlate GitHub commits with geophysical time series.",
@@ -219,7 +220,7 @@ def cmd_correlate(
     else:
         log.info("GitHub API credentials present (higher rate limit than unauthenticated).")
 
-    u0 = _dt(until) if until else date.today()
+    u0 = _dt(until) if until else utc_today()
     if since:
         s0 = _dt(since)
     else:
@@ -423,7 +424,7 @@ def cmd_cohort(
             len(ulist), large_cohort_threshold, large_cohort,
         )
     mets = [x.strip() for x in metrics.split(",") if x.strip()]
-    u0 = _dt(until) if until else date.today()
+    u0 = _dt(until) if until else utc_today()
     if since:
         s0 = _dt(since)
     else:

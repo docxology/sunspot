@@ -23,7 +23,7 @@
 
 - `align/` — `join_on_dates`, `zscore`, `clip_to_window`, `to_daily_dataframe`.
 - `datasets/` — SILSO + OMNI2 readers; on-disk URL cache + in-memory OMNI2 daily cache.
-- `github/` — Public commit retrieval; on-disk per-repo commit-series cache + SQLite SHA dedup DB.
+- `github/` — Public commit retrieval; on-disk per-repo commit-series cache + SQLite commit-seen audit log (not a dedup filter).
 - `stats/` — Associations + Fisher-z / Bonett–Wright / bootstrap CIs, lag search, CCF (Bartlett bands, AR(1) pre-whitening), ACF/PACF, partial correlation, `durbin_watson`, rolling Pearson, lag×window grid, cross-metric matrix, BH-FDR, Lomb–Scargle periodogram + `band_power`, mutual information (binned-MM + KSG + MI-lag), per-repo associations, multi-user associations + rank matrix + cohort PCA / dendrogram.
 - `viz/` — Centralised `PlotStyle`; per-metric, overview, per-repo, dynamics, multi-user, and cohort plots; `mosaic.assemble_mosaic`, `mosaic.assemble_cohort_mosaic`, `mosaic.save_executive_summary`, `mosaic.save_cohort_executive_summary`.
 

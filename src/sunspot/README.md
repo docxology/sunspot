@@ -15,7 +15,7 @@ ingest, GitHub, alignment, statistics, tables, and plotting.
 | `tables.py` | Plaintext CSV sidecars under `analysis/tables/` (one per statistical block) + schema `README.md` |
 | `logutil.py` | Logger setup (`sunspot` logger, `--log-level` / `SUNSPOT_LOG_LEVEL`) |
 | `datasets/` | SILSO, NOAA SWPC, OMNI2 fetch/parse with on-disk URL cache + in-memory OMNI2 daily cache |
-| `github/` | GitHub REST client, commit iteration, SQLite dedup DB, per-repo commit-series cache |
+| `github/` | GitHub REST client, commit iteration, SQLite commit-seen audit log, per-repo commit-series cache |
 | `align/` | `join_on_dates`, `zscore`, `clip_to_window`, `to_daily_dataframe` |
 | `stats/` | Associations + CIs + bootstrap, CCF / ACF / PACF, partial correlation, Durbin-Watson, lag×window grid, Lomb-Scargle periodogram + `band_power`, mutual information (binned-MM + KSG), per-repo + multi-user + cohort PCA / dendrogram |
 | `viz/` | `PlotStyle`, per-metric / overview / per-repo / dynamics / multi-user / cohort plots, mosaic + executive summary |

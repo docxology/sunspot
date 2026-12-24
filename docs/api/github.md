@@ -24,7 +24,7 @@ until the reset window.
 |------|-------------|
 | `first_commit_date(user_login, *, client=None, use_cache=True) -> date \| None` | If `use_cache` and `client` is `None`, returns `try_load_first_commit_date` when a JSON file exists under `default_cache_dir()/first_commit_date/`. Otherwise: `GET /search/commits?…` then `GET /users/{user_login}` `created_at`. Successful lookups are saved to that cache. Used when `--since` is omitted (correlate and cohort). |
 | `list_public_repos(user_login, client=None) -> list[dict]` | Non-fork owner repos, paginated; each dict has `full_name`, `default_branch`, `pushed_at`. |
-| `iter_commits(user_login, full_name, default_branch, *, since=None, until=None, client=None)` | Yields authored `(sha, datetime)` from `/commits?author=user_login&since=...&until=...`; stops when responses are exhausted. Records SHAs in SQLite dedup DB. |
+| `iter_commits(user_login, full_name, default_branch, *, since=None, until=None, client=None)` | Yields authored `(sha, datetime)` from `/commits?author=user_login&since=...&until=...`; stops when responses are exhausted. Records seen SHAs in the SQLite commit-seen audit log (not read back for dedup). |
 | `to_daily_commit_counts(times: list[datetime]) -> pd.Series` | Daily sum of commit counts, name `commits`. |
 | `public_commit_time_series(user_login, *, since=None, until=None, use_commit_cache=True) -> dict[str, pd.Series]` | Keys: `owner/repo` and `__all__` (sum). Uses per-repo CSV cache when enabled (see `commit_cache`). |
 

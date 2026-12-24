@@ -20,12 +20,14 @@ from sunspot.github.commit_cache import (
     try_load_commit_series,
     try_load_first_commit_date,
 )
+from sunspot.timeutil import utc_today
 
 _LOG = logging.getLogger(__name__)
 _COMMIT_PAGE_LOG_INTERVAL = 10
 # INFO on every Nth page (plus page 1) so large-repo fetches do not look hung.
 _COMMIT_PAGE_INFO_INTERVAL = 5
 _LOW_RATE_LIMIT_WARNED = False
+_MAX_RATE_LIMIT_RETRIES = 3
 
 
 def _sqlite_db_path(path: Path) -> str:
@@ -65,7 +67,7 @@ def _maybe_migrate_sqlite_from_legacy(target: Path) -> None:
     try:
         shutil.copy2(legacy, target)
         _LOG.info(
-            "GitHub: copied commit dedup DB from %s to %s (one-time migration)",
+            "GitHub: copied commit-seen log DB from %s to %s (one-time migration)",
             legacy,
             target,
         )
@@ -156,14 +158,29 @@ def _get(client: httpx.Client, path: str, params: dict[str, Any]) -> httpx.Respo
             r.status_code,
             rem,
         )
-        if r.status_code == 403 and rem == "0":
+        if (r.status_code == 403 and rem == "0") or (
+            r.status_code in (403, 429) and "rate" in (r.text or "").lower()
+        ):
             rate_attempt += 1
-            _LOG.info("rate limit response (attempt %s), waiting", rate_attempt)
-            _wait_for_github_rate_limit(r)
-            continue
-        if r.status_code in (403, 429) and "rate" in (r.text or "").lower():
-            rate_attempt += 1
-            _LOG.info("rate limit text in body (attempt %s), waiting", rate_attempt)
+            if rate_attempt > _MAX_RATE_LIMIT_RETRIES:
+                reset = r.headers.get("X-RateLimit-Reset", "?")
+                _LOG.error(
+                    "GET %s: GitHub rate limit persisted after %s retries "
+                    "(status=%s, reset=%s)",
+                    path,
+                    _MAX_RATE_LIMIT_RETRIES,
+                    r.status_code,
+                    reset,
+                )
+                raise RuntimeError(
+                    f"GitHub rate limit persisted after {_MAX_RATE_LIMIT_RETRIES} retries "
+                    f"(GET {path}, status {r.status_code}, reset={reset})"
+                )
+            _LOG.info(
+                "rate limit response (attempt %s/%s), waiting",
+                rate_attempt,
+                _MAX_RATE_LIMIT_RETRIES,
+            )
             _wait_for_github_rate_limit(r)
             continue
         return r
@@ -388,7 +405,7 @@ def iter_commits(
     if since is None:
         since = date(1990, 1, 1)
     if until is None:
-        until = date.today()
+        until = utc_today()
     try:
         page = 1
         n_yield = 0
@@ -520,6 +537,8 @@ def public_commit_time_series(
 ) -> dict[str, pd.Series]:
     """
     One daily commit-count series per public non-fork repo, plus ``__all__`` (sum over repos).
+    ``__all__`` is the plain per-repo sum: a commit reachable from two owned repos is counted
+    in each, so ``commit_seen`` is an audit log rather than a cross-repo dedup filter.
     When ``use_commit_cache`` is True, reuses on-disk series for (user, repo, since, until)
     under ``output/github_data/commit_series/`` (or ``SUNSPOT_COMMIT_SERIES``) to avoid
     re-fetching from GitHub. Legacy path ``~/.cache/sunspot/commit_series/`` is still
@@ -527,7 +546,7 @@ def public_commit_time_series(
     """
     repos = list_public_repos(user_login)
     s0 = since or date(2000, 1, 1)
-    u0 = until or date.today()
+    u0 = until or utc_today()
     nrepos = len(repos)
     _LOG.info(
         "commits: %s repos, window %s..%s (disk cache %s)",

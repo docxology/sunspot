@@ -35,14 +35,22 @@ class Periodogram:
 
 
 def _period_grid(
-    n_samples: int,
+    span_days: float,
     *,
     min_period_days: float = 4.0,
     max_period_days: float | None = None,
     n_freqs: int = 1500,
 ) -> np.ndarray:
-    """Log-spaced periods between ``min_period_days`` and ``min(max, n/2)``."""
-    cap = float(min(max_period_days or n_samples, n_samples)) / 2.0
+    """Log-spaced periods between ``min_period_days`` and the effective cap.
+
+    The default cap is the observed time span in days (the Rayleigh
+    resolution limit: periods longer than the observation span cannot be
+    resolved). ``max_period_days``, when given, caps the grid further.
+    """
+    span = float(span_days) if span_days and span_days > 0 else 0.0
+    cap = float(max_period_days) if max_period_days else span
+    if cap <= 0.0:
+        cap = float(min_period_days)
     cap = max(cap, min_period_days * 2.0)
     return np.geomspace(min_period_days, cap, n_freqs)
 
@@ -60,6 +68,10 @@ def lomb_scargle_periodogram(
     dropped (the LS algorithm tolerates uneven sampling). The series is
     mean-centred and (optionally) variance-standardised so that ``power``
     is in [0, 1] (normalised LS).
+
+    The period grid runs from ``min_period_days`` up to the series time span
+    in days (the Rayleigh resolution limit), or ``max_period_days`` when that
+    is smaller.
     """
     s = x.dropna().astype(float)
     n = int(s.size)
@@ -76,8 +88,9 @@ def lomb_scargle_periodogram(
     y = y - y.mean()
     if standardize and float(y.std()) > 0.0:
         y = y / y.std()
+    span_days = float(np.max(t) - np.min(t)) if t.size > 1 else 0.0
     periods = _period_grid(
-        n_samples=n, min_period_days=min_period_days, max_period_days=max_period_days,
+        span_days, min_period_days=min_period_days, max_period_days=max_period_days,
         n_freqs=n_freqs,
     )
     ang = 2.0 * np.pi / periods
@@ -101,6 +114,29 @@ def dominant_period(p: Periodogram) -> float:
     return float(p.dominant_period_days)
 
 
+def _frequency_weights(periods: np.ndarray) -> np.ndarray:
+    """Trapezoidal integration weights over frequency ``f = 1 / period``.
+
+    The Lomb–Scargle grid is log-spaced in period, so raw sums over grid
+    points over-weight long periods. Weighting by the local frequency-bin
+    width converts the sum into a frequency-integrated power.
+    """
+    freq = 1.0 / np.asarray(periods, dtype=float)
+    order = np.argsort(freq)
+    f_sorted = freq[order]
+    w_sorted = np.zeros_like(f_sorted)
+    if f_sorted.size == 1:
+        w_sorted[:] = 1.0
+    elif f_sorted.size > 1:
+        w_sorted[0] = 0.5 * (f_sorted[1] - f_sorted[0])
+        w_sorted[-1] = 0.5 * (f_sorted[-1] - f_sorted[-2])
+        if f_sorted.size > 2:
+            w_sorted[1:-1] = 0.5 * (f_sorted[2:] - f_sorted[:-2])
+    weights = np.empty_like(w_sorted)
+    weights[order] = w_sorted
+    return weights
+
+
 def band_power(
     p: Periodogram,
     *,
@@ -108,9 +144,14 @@ def band_power(
     max_period_days: float,
 ) -> float:
     """
-    Fraction of total power concentrated in the period band
+    Fraction of total frequency-integrated LS power inside the period band
     ``[min_period_days, max_period_days]`` (inclusive) of a normalized
     Lomb–Scargle periodogram.
+
+    Each grid point is weighted by its local frequency-bin width (trapezoidal
+    integration over ``f = 1 / period``) so that a flat spectrum produces a
+    fraction proportional to the band's frequency bandwidth, not to its share
+    of log-grid points.
 
     Returns ``0.0`` when the periodogram is empty; ``NaN`` if the band has no
     grid points or total power is non-positive. Bounds are in *days*, matching
@@ -124,7 +165,8 @@ def band_power(
     mask = (p.periods_days >= lo) & (p.periods_days <= hi)
     if not np.any(mask):
         return float("nan")
-    total = float(np.nansum(p.power))
+    weighted = p.power * _frequency_weights(p.periods_days)
+    total = float(np.nansum(weighted))
     if not np.isfinite(total) or total <= 0.0:
         return float("nan")
-    return float(np.nansum(p.power[mask]) / total)
+    return float(np.nansum(weighted[mask]) / total)

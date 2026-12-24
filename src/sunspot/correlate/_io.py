@@ -171,8 +171,9 @@ def _write_methods(out_root: Path, report: dict[str, Any] | None = None) -> None
 - **GitHub commits** — public, non-fork repositories of the user; per-repo time series
   retrieved via the REST `commits` endpoint, normalized to UTC dates, then aggregated
   to a daily count. Per-repo series are cached on disk under
-  `{cdir}/` (portable; see `output/github_data/README.md`). Commit SHA dedup uses
-  `{gdb / "github_cache.sqlite3"}` unless `SUNSPOT_CACHE` is set. Legacy cache hits may
+  `{cdir}/` (portable; see `output/github_data/README.md`). The commit-seen audit log
+  records observed SHAs in `{gdb / "github_cache.sqlite3"}` (not a cross-repo dedup
+  filter; `__all__` is the per-repo sum) unless `SUNSPOT_CACHE` is set. Legacy cache hits may
   still read `~/.cache/sunspot/commit_series/`.
 - **SILSO daily total sunspot number V2.0** (`ssn`) — Brussels SIDC.
 - **NASA SPDF OMNI2 daily** — F10.7 cm radio flux (`f107`), Dst index (`dst`),

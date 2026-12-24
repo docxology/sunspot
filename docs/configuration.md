@@ -10,7 +10,7 @@ reference.
 | Variable | Default | Read by | Purpose |
 |----------|---------|---------|---------|
 | `XDG_CACHE_HOME` | (unset) | `config.dataset_cache_dir` → `datasets.cache.default_cache_dir` | Base for `…/sunspot/url/` dataset file cache |
-| `SUNSPOT_CACHE` | (unset) | `config.sqlite_parent_dir_from_env` → `github.client.default_sqlite_path` | Directory containing `github_cache.sqlite3` (SHA dedup DB) |
+| `SUNSPOT_CACHE` | (unset) | `config.sqlite_parent_dir_from_env` → `github.client.default_sqlite_path` | Directory containing `github_cache.sqlite3` (commit-seen audit log; not a dedup filter) |
 | `SUNSPOT_COMMIT_SERIES` | (unset) | `config.commit_series_root_from_env` → `github.commit_cache.commit_series_dir` | Root for per-repo daily commit CSV trees |
 | `GITHUB_TOKEN` / `GH_TOKEN` | (unset) | `config.github_token_from_env` → `github.client` | Authenticated GitHub REST (higher rate limit) |
 | `SUNSPOT_LOG_LEVEL` | (empty) | `config.sunspot_log_level_env_raw` → `cli._resolve_log_level` | When `--log-level` stays at default `INFO`, can set e.g. `DEBUG` |
