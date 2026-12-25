@@ -4,7 +4,7 @@ GitHub Actions workflows.
 
 | file | content |
 |------|---------|
-| `ci.yml` | `ci` workflow — one job (`test`) on `ubuntu-latest`: checkout, `astral-sh/setup-uv@v5`, then `uv sync --all-groups`, `uv run ruff check src tests`, `uv run pytest -q` |
+| `ci.yml` | `ci` workflow — one job (`test`) on `ubuntu-latest`: pinned checkout and `astral-sh/setup-uv` (`version: "0.14.0"`), then `uv sync --locked --all-groups`, `uv run --no-sync ruff check src tests scripts`, `uv run --no-sync pytest -q` |
 
 Triggers: `push` to `main` and `pull_request` targeting `main`. Pytest runs
 offline by default (`-m "not integration"` comes from `pyproject.toml`

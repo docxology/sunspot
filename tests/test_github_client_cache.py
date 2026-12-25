@@ -93,6 +93,46 @@ def test_try_load_commit_series_returns_none_on_cache_miss(tmp_path: Path) -> No
     assert out is None
 
 
+def test_stable_commit_cache_reused_when_until_changes(tmp_path: Path) -> None:
+    s0, u0, u1 = date(2020, 1, 1), date(2020, 1, 10), date(2020, 1, 15)
+    idx = pd.date_range(pd.Timestamp(s0), pd.Timestamp(u1), freq="D")
+    series = pd.Series(range(len(idx)), index=idx, name="commits")
+
+    p = cc.save_commit_series_cache(
+        series, "alice", "alice/demo", s0, u1, root=tmp_path,
+    )
+    assert p.name == "alice__demo__from-2020-01-01.csv"
+
+    # A lookup for an earlier `until` hits the stable file and clips the range.
+    back = cc.try_load_commit_series(
+        "alice", "alice/demo", s0, u0, root=tmp_path,
+    )
+    assert back is not None
+    assert len(back) == 10
+    assert back.index.max() == pd.Timestamp(u0)
+
+    # Coverage lookup exposes the covered end so callers can extend the tail.
+    entry = cc.load_commit_series_coverage(
+        "alice", "alice/demo", s0, u1, root=tmp_path,
+    )
+    assert entry is not None
+    cached, covered = entry
+    assert covered == u1
+    assert cached.sum() == series.sum()
+
+
+def test_legacy_exact_window_cache_still_readable(tmp_path: Path) -> None:
+    s0, u0 = date(2020, 1, 1), date(2020, 1, 5)
+    idx = pd.date_range(pd.Timestamp(s0), pd.Timestamp(u0), freq="D")
+    series = pd.Series([0, 2, 0, 0, 1], index=idx, name="commits")
+    p = cc.commit_series_cache_path("alice", "alice/legacy", s0, u0, root=tmp_path)
+    series.to_csv(p, index_label="date")
+
+    back = cc.try_load_commit_series("alice", "alice/legacy", s0, u0, root=tmp_path)
+    assert back is not None
+    assert back.to_numpy().tolist() == [0, 2, 0, 0, 1]
+
+
 def test_safe_segment_sanitizes_special_chars(tmp_path: Path) -> None:
     # Indirect: path construction must not contain raw slashes.
     p = cc.commit_series_cache_path(

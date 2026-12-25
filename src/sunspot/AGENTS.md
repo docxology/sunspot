@@ -29,7 +29,7 @@
 
 ## Tests
 
-- `tests/test_correlate_offline.py` — monkeypatches `correlate.public_commit_time_series`; geophysical data is fetched from OMNI2 (network on first run, cached afterwards). Asserts new artifacts (mosaic, methods, summary, overview, per-metric, CCF/ACF/periodogram, multi-user).
+- `tests/test_correlate_offline.py` — monkeypatches `correlate.public_commit_time_series` and `correlate.pipeline._series_for_metric`; fully network-free. Asserts new artifacts (mosaic, methods, summary, overview, per-metric, CCF/ACF/periodogram, multi-user).
 - `tests/test_cli_defaults.py` — Typer `CliRunner` exercises the default-resolution paths for `--since` (mocked `first_commit_date`) and `--until` (today), and asserts the swapped-dates and unresolvable-`--since` error messages.
 - `tests/test_github_model.py` — `_commit_dt` against an API fixture and `httpx.MockTransport` tests for `first_commit_date`'s search-API path, account `created_at` fallback, and `None`-on-failure behaviour.
 - `tests/test_stats_extras.py`, `tests/test_stats_deeper.py`, `tests/test_spectral.py` — synthetic-data unit tests for correlation, CCF, ACF/PACF, partial correlation, AR(1) pre-whitening, multi-user statistics, and the Lomb–Scargle periodogram.

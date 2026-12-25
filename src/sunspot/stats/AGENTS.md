@@ -11,7 +11,7 @@
 | `lag_correlation_search` | function | `(a, b, *, max_lag=30, method='spearman') -> LagResult` — shifts `a` by `k` days |
 | `pearson_with_ci` | function | `(a, b, *, alpha=0.05) -> (r, lo, hi, p, n)` — Pearson r with Fisher-z 95 % CI |
 | `spearman_with_ci` | function | `(a, b, *, alpha=0.05) -> (rho, lo, hi, p, n)` — Spearman ρ with Bonett–Wright Fisher-z CI |
-| `bootstrap_corr_ci` | function | `(a, b, *, method='pearson', n_boot=1000, seed=0, alpha=0.05) -> (point, lo, hi)` — percentile bootstrap CI |
+| `bootstrap_corr_ci` | function | `(a, b, *, method='spearman', n_boot=1000, alpha=0.05, seed=0) -> (point, lo, hi, n)` — percentile bootstrap CI |
 | `ar1_prewhiten` | function | `(a, b) -> (a', b', phi_a, phi_b)` — joint AR(1) residualisation with the same `phi_a` Box–Jenkins filter for both series; drops the burned-in lag |
 | `cross_correlation_function` | function | `(a, b, *, max_lag=60, method='pearson', prewhiten=False) -> CCFResult` — CCF with Bartlett ±95 % envelope |
 | `partial_correlation` | function | `(a, b, controls: list[Series], *, method='pearson') -> (rho, p, n)` — Pearson or Spearman partial correlation via OLS residuals |

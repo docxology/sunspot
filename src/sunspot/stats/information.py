@@ -112,7 +112,7 @@ def mutual_information_binned(
     (mi_nats, n, bins_used)
         MI in nats, sample size after dropping NaNs, and the bin count
         actually used. ``mi_nats`` is non-negative (clipped at 0); returns
-        ``(nan, 0, 0)`` for ``n < 4`` or constant input.
+        ``(nan, 0, 0)`` for ``n < 4`` and ``(0.0, n, 0)`` for constant input.
     """
     x, y = _clean(a, b)
     n = int(x.size)

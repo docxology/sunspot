@@ -24,7 +24,7 @@ Plaintext sidecars for every statistical block in
 | `spectral_band_power.csv`      | named LS period-band power fractions | `series, band, min_period_days, max_period_days, power_fraction` |
 | `commits_daily_summary.csv`    | one row | scalar fields from the daily commit summary block |
 | `per_repo_topk.csv`            | top-K \|ρ\| per metric across repos (FDR flagged) | `repo, metric, n, total_commits, rho, p, q_significant` |
-| `multi_user_topk.csv`          | when `--compare-users` is set, or a **cohort** run (always built if the block exists) | `user, metric, n, rho, p, kind` |
+| `multi_user_topk.csv`          | when `--compare-users` is set, or a **cohort** run (always built if the block exists) | `user, metric, n, total_commits, active_days, rho, p, insufficient_active, q_significant` |
 | `cohort_user_summary.csv`      | one row per cohort login | `login, total_commits, total_days, active_days, active_days_fraction, mean_per_day, mean_per_active_day, max_day, max_day_date` |
 | `README.md`                    | schema reference, regenerated each run | — |
 

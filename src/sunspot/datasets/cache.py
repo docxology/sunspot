@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -41,7 +43,22 @@ def ensure_cached_url(
     try:
         r = c.get(url)
         r.raise_for_status()
-        out.write_bytes(r.content)
+        content = r.content
+        if not content:
+            raise ValueError(f"empty response body for {url}")
+        fd, tmp_name = tempfile.mkstemp(
+            prefix=f".{out.name}.", suffix=".tmp", dir=out.parent,
+        )
+        tmp_path = Path(tmp_name)
+        try:
+            with os.fdopen(fd, "wb") as fh:
+                fh.write(content)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp_path, out)
+        except BaseException:
+            tmp_path.unlink(missing_ok=True)
+            raise
     finally:
         if client is None:
             c.close()
