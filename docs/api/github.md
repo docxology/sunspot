@@ -8,7 +8,7 @@
 | `has_github_token() -> bool` | Whether a non-empty token exists. |
 | `github_headers() -> dict` | `Accept`, `User-Agent`, optional `Authorization: Bearer`. |
 | `default_sqlite_path() -> Path` | If **`SUNSPOT_CACHE`** is set: `{SUNSPOT_CACHE}/github_cache.sqlite3`; else **`output/github_data/github_cache.sqlite3`** (resolved from `cwd`, see `github_data_dir()` in `commit_cache.py`). A one-time copy from `~/.cache/sunspot/github_cache.sqlite3` may run if the new file is missing. |
-| `http_client() -> httpx.Client` | Base URL `https://api.github.com`, shared headers, 30s timeout. |
+| `http_client() -> httpx.Client` | Base URL `https://api.github.com`, shared headers, `httpx.Timeout(60.0, connect=20.0)` (60 s overall, 20 s connect). |
 
 **Rate limits:** unauthenticated calls are **very** low (on the order of tens
 of requests per hour for search-related endpoints). For multi-repo or
@@ -26,7 +26,7 @@ until the reset window.
 | `list_public_repos(user_login, client=None) -> list[dict]` | Non-fork owner repos, paginated; each dict has `full_name`, `default_branch`, `pushed_at`. |
 | `iter_commits(user_login, full_name, default_branch, *, since=None, until=None, client=None)` | Yields authored `(sha, datetime)` from `/commits?author=user_login&since=...&until=...`; stops when responses are exhausted. Records seen SHAs in the SQLite commit-seen audit log (not read back for dedup). |
 | `to_daily_commit_counts(times: list[datetime]) -> pd.Series` | Daily sum of commit counts, name `commits`. |
-| `public_commit_time_series(user_login, *, since=None, until=None, use_commit_cache=True) -> dict[str, pd.Series]` | Keys: `owner/repo` and `__all__` (sum). Uses per-repo CSV cache when enabled (see `commit_cache`). |
+| `public_commit_time_series(user_login, *, since=None, until=None, use_commit_cache=True) -> dict[str, pd.Series]` | Keys: `owner/repo` and `__all__` (sum). Uses the per-repo CSV cache when enabled; a per-repo HTTP error logs a warning and yields an empty series for that repo without aborting the run. |
 
 ## `commit_cache` ([`commit_cache.py`](../../src/sunspot/github/commit_cache.py))
 
@@ -34,10 +34,12 @@ until the reset window.
 |------|-------------|
 | `github_data_dir() -> Path` | `output/github_data` (from cwd); base for default GitHub on-disk state. |
 | `commit_series_dir() -> Path` | Default `github_data_dir()/commit_series` or `SUNSPOT_COMMIT_SERIES` if set. |
-| `commit_series_cache_path(user, full_name, since, until, *, root=None) -> Path` | Under `commit_series_dir()` / `{user}/` (or `root` if passed). |
-| `commit_series_meta_path(path) -> Path` | Sidecar `.meta.json`. |
-| `try_load_commit_series(...) -> pd.Series \| None` | Returns daily series or `None` if missing/invalid. |
-| `save_commit_series_cache(series, user, full_name, since, until, *, root=None) -> Path` | Writes CSV + meta. |
+| `commit_series_cache_path(user, full_name, since, until, *, root=None) -> Path` | Legacy exact-window path `{repo}__{since}__{until}.csv` under `commit_series_dir()` / `{user}/` (or `root` if passed); still read for cache hits. |
+| `stable_commit_series_cache_path(user, full_name, since, *, root=None) -> Path` | Stable path `{repo}__from-{since}.csv`, keyed only on the window start; new writes go here. |
+| `commit_series_meta_path(path) -> Path` | Sidecar `.meta.json` recording the user, repo, and covered `[since, until]`. |
+| `load_commit_series_coverage(...) -> tuple[pd.Series, date] \| None` | Returns cached series plus the covered end date, or `None` if missing/invalid. |
+| `try_load_commit_series(...) -> pd.Series \| None` | Returns the daily series reindexed to `[since, until]` when cached coverage reaches `until`, else `None`. |
+| `save_commit_series_cache(series, user, full_name, since, until, *, root=None) -> Path` | Writes the stable CSV + meta (covering through `until`). |
 | `first_commit_date_cache_path(user_login) -> Path` | `default_cache_dir()/first_commit_date/{sanitized}.json`. |
 | `try_load_first_commit_date(user_login) -> date \| None` | Read cached first-commit date. |
 | `save_first_commit_date(user_login, d) -> Path` | Write cache after a successful API resolution. |

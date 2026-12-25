@@ -3,9 +3,11 @@
 ## What this is
 
 GitHub Actions workflows. Exactly one: [`ci.yml`](ci.yml) — job `test`
-(ubuntu-latest, `setup-uv@v5`): `uv sync --all-groups` → `ruff check src tests`
-→ `pytest -q` (offline; `integration`-marked tests excluded via
-`pyproject.toml` addopts). Triggers: push/PR on `main`.
+(ubuntu-latest, pinned `actions/checkout` and `astral-sh/setup-uv` at
+`version: "0.14.0"`): `uv sync --locked --all-groups` → `uv run --no-sync
+ruff check src tests scripts` → `uv run --no-sync pytest -q` (offline;
+`integration`-marked tests excluded via `pyproject.toml` addopts). Triggers:
+push/PR on `main`.
 
 ## Layout (verified by direct listing, 2026-08-29)
 

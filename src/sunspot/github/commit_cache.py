@@ -56,10 +56,26 @@ def commit_series_cache_path(
     *,
     root: Path | None = None,
 ) -> Path:
+    """Legacy exact-window path: ``{repo}__{since}__{until}.csv``."""
     base = root if root is not None else commit_series_dir()
     base = base / _safe_segment(user)
     base.mkdir(parents=True, exist_ok=True)
     fn = f"{_safe_segment(full_name)}__{since.isoformat()}__{until.isoformat()}.csv"
+    return base / fn
+
+
+def stable_commit_series_cache_path(
+    user: str,
+    full_name: str,
+    since: date,
+    *,
+    root: Path | None = None,
+) -> Path:
+    """Stable path keyed by (user, repo, since), independent of the moving ``until``."""
+    base = root if root is not None else commit_series_dir()
+    base = base / _safe_segment(user)
+    base.mkdir(parents=True, exist_ok=True)
+    fn = f"{_safe_segment(full_name)}__from-{since.isoformat()}.csv"
     return base / fn
 
 
@@ -89,6 +105,75 @@ def _read_commit_series_path(p: Path) -> pd.Series | None:
     return s
 
 
+def _read_meta_until(path: Path) -> date | None:
+    meta = commit_series_meta_path(path)
+    if not meta.is_file() or meta.stat().st_size == 0:
+        return None
+    try:
+        data = json.loads(meta.read_text(encoding="utf-8"))
+        until_s = data.get("until")
+        if not isinstance(until_s, str):
+            return None
+        y, m, d = until_s.strip().split("-", 2)
+        return date(int(y), int(m), int(d))
+    except (OSError, ValueError, json.JSONDecodeError, TypeError) as e:
+        _LOG.debug("commit cache meta read failed %s: %s", meta, e)
+        return None
+
+
+def _covered_until(series: pd.Series, path: Path) -> date | None:
+    recorded = _read_meta_until(path)
+    if recorded is not None:
+        return recorded
+    if len(series):
+        return pd.Timestamp(series.index.max()).date()
+    return None
+
+
+def _clip_series_to_window(s: pd.Series, since: date, until: date) -> pd.Series:
+    idx = pd.date_range(pd.Timestamp(since), pd.Timestamp(until), freq="D")
+    out = s.reindex(idx, fill_value=0.0)
+    out.name = "commits"
+    return out
+
+
+def load_commit_series_coverage(
+    user: str,
+    full_name: str,
+    since: date,
+    until: date,
+    *,
+    root: Path | None = None,
+) -> tuple[pd.Series, date] | None:
+    """
+    Return ``(series, covered_until)`` for a cached per-repo series.
+
+    Looks up the legacy exact-window file first (``{repo}__{since}__{until}.csv``)
+    and otherwise the stable per-(user, repo, since) file. When the stable file's
+    recorded ``until`` stops before the requested ``until``, the caller receives
+    the covered range so it can fetch only the missing tail and extend the cache.
+    """
+    p = commit_series_cache_path(user, full_name, since, until, root=root)
+    s = _read_commit_series_path(p)
+    if s is not None:
+        return s, until
+    if root is None:
+        p2 = commit_series_cache_path(
+            user, full_name, since, until, root=_legacy_commit_series_dir(),
+        )
+        s = _read_commit_series_path(p2)
+        if s is not None:
+            return s, until
+    p3 = stable_commit_series_cache_path(user, full_name, since, root=root)
+    s = _read_commit_series_path(p3)
+    if s is None:
+        return None
+    covered = _covered_until(s, p3)
+    if covered is None:
+        return None
+    return s, covered
+
+
 def try_load_commit_series(
     user: str,
     full_name: str,
@@ -97,16 +182,15 @@ def try_load_commit_series(
     *,
     root: Path | None = None,
 ) -> pd.Series | None:
-    p = commit_series_cache_path(user, full_name, since, until, root=root)
-    s = _read_commit_series_path(p)
-    if s is not None:
-        return s
-    if root is not None:
-        return None
-    p2 = commit_series_cache_path(
-        user, full_name, since, until, root=_legacy_commit_series_dir(),
+    entry = load_commit_series_coverage(
+        user, full_name, since, until, root=root,
     )
-    return _read_commit_series_path(p2)
+    if entry is None:
+        return None
+    s, covered = entry
+    if covered < until:
+        return None
+    return _clip_series_to_window(s, since, until)
 
 
 def save_commit_series_cache(
@@ -118,7 +202,7 @@ def save_commit_series_cache(
     *,
     root: Path | None = None,
 ) -> Path:
-    p = commit_series_cache_path(user, full_name, since, until, root=root)
+    p = stable_commit_series_cache_path(user, full_name, since, root=root)
     p.parent.mkdir(parents=True, exist_ok=True)
     out = series.sort_index()
     if out.name is None:

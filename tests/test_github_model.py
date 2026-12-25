@@ -283,3 +283,75 @@ def test_list_public_repos_empty_on_404(tmp_path, monkeypatch) -> None:
         assert list_public_repos("goneuser", client=client) == []
     finally:
         client.close()
+
+
+def test_public_commit_time_series_skips_repo_http_error(tmp_path, monkeypatch) -> None:
+    """A 500 for one repo is logged and skipped; the rest of the run completes."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/repos/alice/bad/commits":
+            return httpx.Response(500, json={"message": "boom"})
+        body = [{"sha": "good", "commit": {"author": {"date": "2024-01-15T12:30:00Z"}}}]
+        return httpx.Response(200, json=body, headers={"X-RateLimit-Remaining": "30"})
+
+    monkeypatch.setenv("SUNSPOT_CACHE", str(tmp_path))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setattr("sunspot.github.commits.time.sleep", lambda _s: None)
+    monkeypatch.setattr(
+        gh,
+        "list_public_repos",
+        lambda _user: [
+            {"full_name": "alice/bad", "default_branch": "main"},
+            {"full_name": "alice/good", "default_branch": "main"},
+        ],
+    )
+    monkeypatch.setattr(
+        gh, "http_client", lambda: _client_with(httpx.MockTransport(handler)),
+    )
+    series = gh.public_commit_time_series(
+        "alice",
+        since=date(2024, 1, 1),
+        until=date(2024, 1, 31),
+        use_commit_cache=False,
+    )
+    assert series["alice/bad"].sum() == 0.0
+    assert series["alice/good"].sum() == 1.0
+    assert series["__all__"].sum() == 1.0
+
+
+def test_public_commit_time_series_reuses_cache_and_fetches_only_tail(
+    tmp_path, monkeypatch,
+) -> None:
+    seen_since: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        since = request.url.params.get("since", "")
+        seen_since.append(since)
+        if since.startswith("2024-01-16"):
+            body = [{"sha": "day2", "commit": {"author": {"date": "2024-01-16T12:00:00Z"}}}]
+        else:
+            body = [{"sha": "day1", "commit": {"author": {"date": "2024-01-15T12:00:00Z"}}}]
+        return httpx.Response(200, json=body, headers={"X-RateLimit-Remaining": "30"})
+
+    monkeypatch.setenv("SUNSPOT_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("SUNSPOT_COMMIT_SERIES", str(tmp_path / "series"))
+    monkeypatch.setattr("sunspot.github.commits.time.sleep", lambda _s: None)
+    monkeypatch.setattr(
+        gh,
+        "list_public_repos",
+        lambda _user: [{"full_name": "alice/demo", "default_branch": "main"}],
+    )
+    monkeypatch.setattr(
+        gh, "http_client", lambda: _client_with(httpx.MockTransport(handler)),
+    )
+    day1 = gh.public_commit_time_series(
+        "alice", since=date(2024, 1, 1), until=date(2024, 1, 15), use_commit_cache=True,
+    )
+    day2 = gh.public_commit_time_series(
+        "alice", since=date(2024, 1, 1), until=date(2024, 1, 16), use_commit_cache=True,
+    )
+    assert day1["__all__"].sum() == 1.0
+    assert day2["__all__"].sum() == 2.0
+    assert len(seen_since) == 2
+    assert seen_since[1] == "2024-01-16T00:00:00Z"

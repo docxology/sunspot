@@ -11,7 +11,7 @@
 | `lag_correlation_search(a, b, *, max_lag=30, method="pearson")` | Shifts `a` by k days; Spearman or Pearson at each lag; best by max \|statistic\|. |
 | `pearson_with_ci(a, b, *, alpha=0.05) -> (r, lo, hi, p, n)` | Fisher-z CI; small `n` or `abs(r) >= 1` may yield NaN bounds. |
 | `spearman_with_ci(a, b, *, alpha=0.05) -> (rho, lo, hi, p, n)` | Bonett–Wright Fisher-z CI. |
-| `bootstrap_corr_ci(a, b, *, method="pearson", n_boot=1000, seed=0, alpha=0.05) -> (point, lo, hi)` | Percentile bootstrap CI (Pearson, Spearman or Kendall). |
+| `bootstrap_corr_ci(a, b, *, method="spearman", n_boot=1000, alpha=0.05, seed=0) -> (point, lo, hi, n)` | Percentile bootstrap CI (Pearson, Spearman or Kendall). Returns `(nan, nan, nan, n)` when `n < 8` or either input is constant. |
 | `ar1_prewhiten(a, b) -> (a', b', phi_a, phi_b)` | Joint AR(1) residualisation: estimates `phi_a`, `phi_b` and filters both series with the same `phi_a` Box–Jenkins filter; drops the burned-in lag. |
 | `cross_correlation_function(a, b, *, max_lag=60, method="pearson", prewhiten=False) -> CCFResult` | Cross-correlation up to ±`max_lag` with Bartlett ±95 % envelope. |
 | `partial_correlation(a, b, controls, *, method="pearson") -> (rho, p, n)` | Pearson or Spearman partial correlation via OLS residuals, where `controls` is a list of aligned `Series`. |
@@ -44,7 +44,7 @@
 | name | description |
 |------|-------------|
 | `MILagResult` | Dataclass: `lags`, `values` (nats), `method`, `bins_or_k`, `n_per_lag`, `best_lag`, `best_value`. |
-| `mutual_information_binned(a, b, *, bins='fd') -> (mi_nats, n, bins)` | Plug-in MI on a 2-D histogram with **Miller–Madow** bias correction; Freedman–Diaconis bin selection by default (`'fd'`). Returns `nan` for `n<4` or constant input. |
+| `mutual_information_binned(a, b, *, bins='fd') -> (mi_nats, n, bins)` | Plug-in MI on a 2-D histogram with **Miller–Madow** bias correction; Freedman–Diaconis bin selection by default (`'fd'`). Returns `(nan, 0, 0)` for `n<4` and `(0.0, n, 0)` for constant input. |
 | `mutual_information_ksg(a, b, *, k=5) -> (mi_nats, n)` | **Kraskov–Stögbauer–Grassberger (KSG-1)** k-NN estimator using Chebyshev metric and digamma corrections. Distribution-free; clips to 0. |
 | `normalised_mi(mi_nats, n, bins) -> float` | Normalise MI by `log(min(bins, n))` so values sit in `[0, 1]`. |
 | `mutual_information_lag_curve(a, b, *, max_lag=30, method='binned' | 'ksg', bins='fd', k=5) -> MILagResult` | Mirror of `lag_correlation_search` — `I(a.shift(ℓ); b)` for `ℓ ∈ [-max_lag, +max_lag]`; positive ℓ ⇒ a leads b. |

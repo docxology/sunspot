@@ -95,6 +95,49 @@ def test_ensure_cached_url_raises_on_http_error(monkeypatch, tmp_path: Path) -> 
         client.close()
 
 
+def test_ensure_cached_url_write_failure_leaves_no_partial_file(
+    monkeypatch, tmp_path: Path,
+) -> None:
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    out_path = cache_mod.cache_path_for_url("https://example.com/data.txt", ".txt")
+    replace_calls = {"n": 0}
+
+    def failing_replace(_src, _dst):
+        replace_calls["n"] += 1
+        raise OSError("disk full")
+
+    monkeypatch.setattr(cache_mod.os, "replace", failing_replace)
+    client = httpx.Client(
+        transport=httpx.MockTransport(lambda _r: httpx.Response(200, content=b"payload")),
+    )
+    try:
+        with pytest.raises(OSError, match="disk full"):
+            cache_mod.ensure_cached_url(
+                "https://example.com/data.txt", suffix=".txt", client=client,
+            )
+    finally:
+        client.close()
+    assert replace_calls["n"] == 1
+    assert not out_path.exists()
+    assert [p for p in out_path.parent.iterdir() if p.suffix == ".tmp"] == []
+
+
+def test_ensure_cached_url_rejects_empty_body(monkeypatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    out_path = cache_mod.cache_path_for_url("https://example.com/empty.txt", ".txt")
+    client = httpx.Client(
+        transport=httpx.MockTransport(lambda _r: httpx.Response(200, content=b"")),
+    )
+    try:
+        with pytest.raises(ValueError, match="empty response body"):
+            cache_mod.ensure_cached_url(
+                "https://example.com/empty.txt", suffix=".txt", client=client,
+            )
+    finally:
+        client.close()
+    assert not out_path.exists()
+
+
 def test_default_correlate_dir_builds_expected_slug() -> None:
     d = default_correlate_dir("alice", date(2020, 1, 1), date(2024, 12, 31))
     # Path is relative to cwd; check the slug under output/correlate/.

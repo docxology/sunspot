@@ -5,12 +5,26 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+import pytest
 from typer.testing import CliRunner
 
 from sunspot import cli as cli_mod
 from sunspot import correlate as cor
 from sunspot.cli import app
+
+
+@pytest.fixture(autouse=True)
+def local_metric_series(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Supply deterministic metric features without contacting data providers."""
+    def synthetic_metric(metric: str, *, since: date, until: date) -> pd.Series:
+        dates = pd.date_range(since, until, freq="D")
+        days = np.arange(len(dates))
+        phase = {"ssn": 0.0, "f107": 1.0, "dst": 2.0}.get(metric, 0.0)
+        return pd.Series(50 + 5 * np.sin(days / 8 + phase), index=dates, name=metric)
+
+    monkeypatch.setattr("sunspot.correlate.pipeline._series_for_metric", synthetic_metric)
 
 
 def _fake_commits(_user, *, since, until, use_commit_cache=True, **_):

@@ -13,14 +13,12 @@ uv run --no-sync ruff check src tests scripts
 uv run --no-sync pytest -q -m 'not integration'
 ```
 
-The default pytest run excludes tests marked `integration`. Two CLI date-default
-tests can still try to fetch solar data when the cache is empty. For a run that
-skips those requests, use this selection from the repository root.
+The default pytest run excludes tests marked `integration` and performs no
+outbound network calls: report and CLI tests stub the commit and solar metric
+loaders. Run the live integration test explicitly only when needed.
 
 ```sh
-uv run --no-sync pytest -q -m 'not integration' \
-  --deselect=tests/test_cli_defaults.py::test_since_defaults_to_first_commit_date \
-  --deselect=tests/test_cli_defaults.py::test_until_defaults_to_today
+uv run --no-sync pytest -q -m integration
 ```
 
 Parser tests use saved source snippets. Report tests use synthetic daily series.

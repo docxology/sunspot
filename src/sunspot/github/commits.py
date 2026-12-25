@@ -5,7 +5,7 @@ import shutil
 import sqlite3
 import time
 from collections.abc import Iterator
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -15,9 +15,9 @@ from dateutil import parser as dateparser
 
 from sunspot.github.client import default_sqlite_path, github_token, http_client
 from sunspot.github.commit_cache import (
+    load_commit_series_coverage,
     save_commit_series_cache,
     save_first_commit_date,
-    try_load_commit_series,
     try_load_first_commit_date,
 )
 from sunspot.timeutil import utc_today
@@ -539,10 +539,13 @@ def public_commit_time_series(
     One daily commit-count series per public non-fork repo, plus ``__all__`` (sum over repos).
     ``__all__`` is the plain per-repo sum: a commit reachable from two owned repos is counted
     in each, so ``commit_seen`` is an audit log rather than a cross-repo dedup filter.
-    When ``use_commit_cache`` is True, reuses on-disk series for (user, repo, since, until)
-    under ``output/github_data/commit_series/`` (or ``SUNSPOT_COMMIT_SERIES``) to avoid
-    re-fetching from GitHub. Legacy path ``~/.cache/sunspot/commit_series/`` is still
-    read for cache hits; new writes go to the project-local tree.
+    When ``use_commit_cache`` is True, reuses on-disk series keyed by
+    (user, repo, since) under ``output/github_data/commit_series/`` (or
+    ``SUNSPOT_COMMIT_SERIES``) and fetches only the newly extended tail when
+    ``until`` grows. Legacy exact-window files
+    ``{repo}__{since}__{until}.csv`` (and the old
+    ``~/.cache/sunspot/commit_series/`` tree) are still read for cache hits;
+    new writes go to the project-local tree.
     """
     repos = list_public_repos(user_login)
     s0 = since or date(2000, 1, 1)
@@ -563,12 +566,13 @@ def public_commit_time_series(
     try:
         for i, r in enumerate(repos, start=1):
             fn = r["full_name"]
-            daily: pd.Series | None = None
-            n_in_window: int
+            failed = False
+            prior: pd.Series | None = None
+            fetch_since = s0
             if use_commit_cache:
-                cached = try_load_commit_series(user_login, fn, s0, u0, root=None)
-                if cached is not None:
-                    daily = _reindex_commits(cached, s0, u0)
+                entry = load_commit_series_coverage(user_login, fn, s0, u0, root=None)
+                if entry is not None and entry[1] >= u0:
+                    daily = _reindex_commits(entry[0], s0, u0)
                     n_in_window = int(daily.sum())
                     n_cache += 1
                     _LOG.debug(
@@ -586,13 +590,41 @@ def public_commit_time_series(
                             user_login, i, nrepos, n_cache, n_api,
                         )
                     continue
-            tms = _collect_repo_times(user_login, r, s0, u0, c)
+                if entry is not None:
+                    prior, covered_until = entry
+                    fetch_since = max(s0, covered_until + timedelta(days=1))
+            try:
+                tms = _collect_repo_times(user_login, r, fetch_since, u0, c)
+            except httpx.HTTPStatusError as e:
+                failed = True
+                status = e.response.status_code if e.response is not None else "?"
+                _LOG.warning(
+                    "skipping %s: HTTP %s during commit fetch; continuing with %s",
+                    fn,
+                    status,
+                    "cached rows" if prior is not None else "empty series",
+                )
+                tms = []
+            except httpx.RequestError as e:
+                failed = True
+                _LOG.warning(
+                    "skipping %s: network error during commit fetch (%s); continuing with %s",
+                    fn,
+                    e,
+                    "cached rows" if prior is not None else "empty series",
+                )
+                tms = []
             all_times.extend(tms)
-            daily = to_daily_commit_counts(tms)
+            new_daily = to_daily_commit_counts(tms)
+            if prior is not None:
+                daily = pd.concat([prior, new_daily]).groupby(level=0).sum().sort_index()
+                daily.name = "commits"
+            else:
+                daily = new_daily
             daily_ri = _reindex_commits(daily, s0, u0)
-            n_in_window = len(tms)
+            n_in_window = int(daily.sum())
             n_api += 1
-            if use_commit_cache:
+            if use_commit_cache and not failed:
                 try:
                     save_commit_series_cache(daily, user_login, fn, s0, u0, root=None)
                 except OSError as e:

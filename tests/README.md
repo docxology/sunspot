@@ -14,9 +14,8 @@ hourly line, GitHub commit JSON) so format drift produces a failing parse.
 - **HTTP boundaries** (`test_github_model.py`, `test_github_client_cache.py`,
   `test_datasets_cache.py`) use `httpx.MockTransport` — no real network.
 - **CLI** (`test_cli_defaults.py`) runs Typer through `CliRunner` and supplies
-  local responses for commit data. The two correlation tests for date defaults
-  still call the SILSO and OMNI2 loaders on a cold cache. They pass when those
-  requests are blocked because the CLI handles unavailable metric data.
+  local responses for both commit data and metric series, so the default suite
+  makes no outbound network requests.
 - **Integration** (`test_integration_network.py`) exercises the live SILSO
   fetch. Mark new integration tests that require network access with
   `@pytest.mark.integration`.
