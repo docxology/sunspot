@@ -5815,7 +5815,7 @@
 2026-04-27T12:11:13 INFO [sunspot.github.commits] commits Mawadda9962/array-coding-tasks: page 1, batch=24, yielded=0 (big repos need many pages)
 2026-04-27T12:11:13 INFO [sunspot.github.commits] commits Mawadda9962/CompanyPro: page 1, batch=5, yielded=0 (big repos need many pages)
 ╭───────────────────── Traceback (most recent call last) ──────────────────────╮
-│ /Users/4d/Documents/GitHub/sunspot/src/sunspot/cli.py:394 in cmd_cohort      │
+│ <repo>/src/sunspot/cli.py:394 in cmd_cohort      │
 │                                                                              │
 │   391 │   out_dir = out if out is not None else default_cohort_dir(len(ulist │
 │   392 │   log.info("cohort: users=%s | since=%s until=%s", ",".join(ulist),  │
@@ -5825,7 +5825,7 @@
 │   396 │   │   since=s0,                                                      │
 │   397 │   │   until=u0,                                                      │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/src/sunspot/cohort.py:170 in              │
+│ <repo>/src/sunspot/cohort.py:170 in              │
 │ run_cohort_report                                                            │
 │                                                                              │
 │   167 │   umap: dict[str, pd.Series] = {}                                    │
@@ -5836,7 +5836,7 @@
 │   172 │   │   )                                                              │
 │   173 │   │   a = cm.get("__all__", pd.Series(dtype=float))                  │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/src/sunspot/github/commits.py:535 in      │
+│ <repo>/src/sunspot/github/commits.py:535 in      │
 │ public_commit_time_series                                                    │
 │                                                                              │
 │   532 │   │   │   │   │   │   │   user_login, i, nrepos, n_cache, n_api,     │
@@ -5847,7 +5847,7 @@
 │   537 │   │   │   daily = to_daily_commit_counts(tms)                        │
 │   538 │   │   │   daily_ri = _reindex_commits(daily, s0, u0)                 │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/src/sunspot/github/commits.py:431 in      │
+│ <repo>/src/sunspot/github/commits.py:431 in      │
 │ _collect_repo_times                                                          │
 │                                                                              │
 │   428 │   c: httpx.Client,                                                   │
@@ -5858,7 +5858,7 @@
 │   433 │   │   repo["full_name"],                                             │
 │   434 │   │   repo["default_branch"],                                        │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/src/sunspot/github/commits.py:373 in      │
+│ <repo>/src/sunspot/github/commits.py:373 in      │
 │ iter_commits                                                                 │
 │                                                                              │
 │   370 │   │   │   if r.status_code == 409:                                   │
@@ -5869,7 +5869,7 @@
 │   375 │   │   │   time.sleep(0.1)                                            │
 │   376 │   │   │   batch: list[dict[str, Any]] = r.json()                     │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpx/ │
+│ <repo>/.venv/lib/python3.12/site-packages/httpx/ │
 │ _models.py:829 in raise_for_status                                           │
 │                                                                              │
 │    826 │   │   }                                                             │
@@ -15474,7 +15474,7 @@ https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404
 2026-04-27T14:04:09 INFO [sunspot.github.commits] commits done: 13 total commits in window, __all__ max day=8.0, cache hits=0 api repos=8
 2026-04-27T14:04:09 INFO [sunspot.cohort] cohort: fetching felipemazalli1
 ╭───────────────────── Traceback (most recent call last) ──────────────────────╮
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpx/ │
+│ <repo>/.venv/lib/python3.12/site-packages/httpx/ │
 │ _transports/default.py:101 in map_httpcore_exceptions                        │
 │                                                                              │
 │    98 │   if len(HTTPCORE_EXC_MAP) == 0:                                     │
@@ -15485,7 +15485,7 @@ https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404
 │   103 │   │   mapped_exc = None                                              │
 │   104                                                                        │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpx/ │
+│ <repo>/.venv/lib/python3.12/site-packages/httpx/ │
 │ _transports/default.py:250 in handle_request                                 │
 │                                                                              │
 │   247 │   │   │   extensions=request.extensions,                             │
@@ -15496,7 +15496,7 @@ https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404
 │   252 │   │   assert isinstance(resp.stream, typing.Iterable)                │
 │   253                                                                        │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpco │
+│ <repo>/.venv/lib/python3.12/site-packages/httpco │
 │ re/_sync/connection_pool.py:256 in handle_request                            │
 │                                                                              │
 │   253 │   │   │   │   closing = self._assign_requests_to_connections()       │
@@ -15507,7 +15507,7 @@ https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404
 │   258 │   │   # Return the response. Note that in this case we still have to │
 │   259 │   │   # the point at which the response is closed.                   │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpco │
+│ <repo>/.venv/lib/python3.12/site-packages/httpco │
 │ re/_sync/connection_pool.py:236 in handle_request                            │
 │                                                                              │
 │   233 │   │   │   │                                                          │
@@ -15518,7 +15518,7 @@ https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404
 │   238 │   │   │   │   │   )                                                  │
 │   239 │   │   │   │   except ConnectionNotAvailable:                         │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpco │
+│ <repo>/.venv/lib/python3.12/site-packages/httpco │
 │ re/_sync/connection.py:101 in handle_request                                 │
 │                                                                              │
 │    98 │   │   │   │   │   │   )                                              │
@@ -15529,7 +15529,7 @@ https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404
 │   103 │   │   return self._connection.handle_request(request)                │
 │   104                                                                        │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpco │
+│ <repo>/.venv/lib/python3.12/site-packages/httpco │
 │ re/_sync/connection.py:78 in handle_request                                  │
 │                                                                              │
 │    75 │   │   try:                                                           │
@@ -15540,7 +15540,7 @@ https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404
 │    80 │   │   │   │   │   ssl_object = stream.get_extra_info("ssl_object")   │
 │    81 │   │   │   │   │   http2_negotiated = (                               │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpco │
+│ <repo>/.venv/lib/python3.12/site-packages/httpco │
 │ re/_sync/connection.py:124 in _connect                                       │
 │                                                                              │
 │   121 │   │   │   │   │   │   "socket_options": self._socket_options,        │
@@ -15551,7 +15551,7 @@ https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404
 │   126 │   │   │   │   else:                                                  │
 │   127 │   │   │   │   │   kwargs = {                                         │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpco │
+│ <repo>/.venv/lib/python3.12/site-packages/httpco │
 │ re/_backends/sync.py:207 in connect_tcp                                      │
 │                                                                              │
 │   204 │   │   │   OSError: ConnectError,                                     │
@@ -15562,7 +15562,7 @@ https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404
 │   209 │   │   │   │   address,                                               │
 │   210 │   │   │   │   timeout,                                               │
 │                                                                              │
-│ /Users/4d/miniforge3/lib/python3.12/contextlib.py:158 in __exit__            │
+│ <home>/miniforge3/lib/python3.12/contextlib.py:158 in __exit__            │
 │                                                                              │
 │   155 │   │   │   │   # tell if we get the same exception back               │
 │   156 │   │   │   │   value = typ()                                          │
@@ -15572,7 +15572,7 @@ https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/404
 │   160 │   │   │   │   # Suppress StopIteration *unless* it's the same except │
 │   161 │   │   │   │   # was passed to throw().  This prevents a StopIteratio │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpco │
+│ <repo>/.venv/lib/python3.12/site-packages/httpco │
 │ re/_exceptions.py:14 in map_exceptions                                       │
 │                                                                              │
 │   11 │   except Exception as exc:  # noqa: PIE786                            │
@@ -15588,7 +15588,7 @@ ConnectTimeout: timed out
 The above exception was the direct cause of the following exception:
 
 ╭───────────────────── Traceback (most recent call last) ──────────────────────╮
-│ /Users/4d/Documents/GitHub/sunspot/src/sunspot/cli.py:394 in cmd_cohort      │
+│ <repo>/src/sunspot/cli.py:394 in cmd_cohort      │
 │                                                                              │
 │   391 │   out_dir = out if out is not None else default_cohort_dir(len(ulist │
 │   392 │   log.info("cohort: users=%s | since=%s until=%s", ",".join(ulist),  │
@@ -15598,7 +15598,7 @@ The above exception was the direct cause of the following exception:
 │   396 │   │   since=s0,                                                      │
 │   397 │   │   until=u0,                                                      │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/src/sunspot/cohort.py:170 in              │
+│ <repo>/src/sunspot/cohort.py:170 in              │
 │ run_cohort_report                                                            │
 │                                                                              │
 │   167 │   umap: dict[str, pd.Series] = {}                                    │
@@ -15609,7 +15609,7 @@ The above exception was the direct cause of the following exception:
 │   172 │   │   )                                                              │
 │   173 │   │   a = cm.get("__all__", pd.Series(dtype=float))                  │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/src/sunspot/github/commits.py:498 in      │
+│ <repo>/src/sunspot/github/commits.py:498 in      │
 │ public_commit_time_series                                                    │
 │                                                                              │
 │   495 │   re-fetching from GitHub. Legacy path ``~/.cache/sunspot/commit_ser │
@@ -15620,7 +15620,7 @@ The above exception was the direct cause of the following exception:
 │   500 │   u0 = until or date.today()                                         │
 │   501 │   nrepos = len(repos)                                                │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/src/sunspot/github/commits.py:246 in      │
+│ <repo>/src/sunspot/github/commits.py:246 in      │
 │ list_public_repos                                                            │
 │                                                                              │
 │   243 │   │   page = 1                                                       │
@@ -15631,7 +15631,7 @@ The above exception was the direct cause of the following exception:
 │   248 │   │   │   │   f"/users/{user_login}/repos",                          │
 │   249 │   │   │   │   params={"per_page": 100, "page": page, "type": "owner" │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/src/sunspot/github/commits.py:126 in _get │
+│ <repo>/src/sunspot/github/commits.py:126 in _get │
 │                                                                              │
 │   123 │   """GET with handling for primary rate limit (403/429) and empty re │
 │   124 │   attempt = 0                                                        │
@@ -15641,7 +15641,7 @@ The above exception was the direct cause of the following exception:
 │   128 │   │   _LOG.debug(                                                    │
 │   129 │   │   │   "GET %s status=%s remaining=%s",                           │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpx/ │
+│ <repo>/.venv/lib/python3.12/site-packages/httpx/ │
 │ _client.py:1053 in get                                                       │
 │                                                                              │
 │   1050 │   │                                                                 │
@@ -15652,7 +15652,7 @@ The above exception was the direct cause of the following exception:
 │   1055 │   │   │   url,                                                      │
 │   1056 │   │   │   params=params,                                            │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpx/ │
+│ <repo>/.venv/lib/python3.12/site-packages/httpx/ │
 │ _client.py:825 in request                                                    │
 │                                                                              │
 │    822 │   │   │   timeout=timeout,                                          │
@@ -15663,7 +15663,7 @@ The above exception was the direct cause of the following exception:
 │    827 │   @contextmanager                                                   │
 │    828 │   def stream(                                                       │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpx/ │
+│ <repo>/.venv/lib/python3.12/site-packages/httpx/ │
 │ _client.py:914 in send                                                       │
 │                                                                              │
 │    911 │   │                                                                 │
@@ -15674,7 +15674,7 @@ The above exception was the direct cause of the following exception:
 │    916 │   │   │   auth=auth,                                                │
 │    917 │   │   │   follow_redirects=follow_redirects,                        │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpx/ │
+│ <repo>/.venv/lib/python3.12/site-packages/httpx/ │
 │ _client.py:942 in _send_handling_auth                                        │
 │                                                                              │
 │    939 │   │   │   request = next(auth_flow)                                 │
@@ -15685,7 +15685,7 @@ The above exception was the direct cause of the following exception:
 │    944 │   │   │   │   │   follow_redirects=follow_redirects,                │
 │    945 │   │   │   │   │   history=history,                                  │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpx/ │
+│ <repo>/.venv/lib/python3.12/site-packages/httpx/ │
 │ _client.py:979 in _send_handling_redirects                                   │
 │                                                                              │
 │    976 │   │   │   for hook in self._event_hooks["request"]:                 │
@@ -15696,7 +15696,7 @@ The above exception was the direct cause of the following exception:
 │    981 │   │   │   │   for hook in self._event_hooks["response"]:            │
 │    982 │   │   │   │   │   hook(response)                                    │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpx/ │
+│ <repo>/.venv/lib/python3.12/site-packages/httpx/ │
 │ _client.py:1014 in _send_single_request                                      │
 │                                                                              │
 │   1011 │   │   │   )                                                         │
@@ -15707,7 +15707,7 @@ The above exception was the direct cause of the following exception:
 │   1016 │   │   assert isinstance(response.stream, SyncByteStream)            │
 │   1017                                                                       │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpx/ │
+│ <repo>/.venv/lib/python3.12/site-packages/httpx/ │
 │ _transports/default.py:249 in handle_request                                 │
 │                                                                              │
 │   246 │   │   │   content=request.stream,                                    │
@@ -15718,7 +15718,7 @@ The above exception was the direct cause of the following exception:
 │   251 │   │                                                                  │
 │   252 │   │   assert isinstance(resp.stream, typing.Iterable)                │
 │                                                                              │
-│ /Users/4d/miniforge3/lib/python3.12/contextlib.py:158 in __exit__            │
+│ <home>/miniforge3/lib/python3.12/contextlib.py:158 in __exit__            │
 │                                                                              │
 │   155 │   │   │   │   # tell if we get the same exception back               │
 │   156 │   │   │   │   value = typ()                                          │
@@ -15728,7 +15728,7 @@ The above exception was the direct cause of the following exception:
 │   160 │   │   │   │   # Suppress StopIteration *unless* it's the same except │
 │   161 │   │   │   │   # was passed to throw().  This prevents a StopIteratio │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpx/ │
+│ <repo>/.venv/lib/python3.12/site-packages/httpx/ │
 │ _transports/default.py:118 in map_httpcore_exceptions                        │
 │                                                                              │
 │   115 │   │   │   raise                                                      │
@@ -15923,7 +15923,7 @@ ConnectTimeout: timed out
 2026-04-27T14:09:44 INFO [sunspot.github.commits] commits done: 41 total commits in window, __all__ max day=21.0, cache hits=4 api repos=0
 2026-04-27T14:09:44 INFO [sunspot.cohort] cohort: fetching disc0-png
 ╭───────────────────── Traceback (most recent call last) ──────────────────────╮
-│ /Users/4d/Documents/GitHub/sunspot/src/sunspot/cli.py:394 in cmd_cohort      │
+│ <repo>/src/sunspot/cli.py:394 in cmd_cohort      │
 │                                                                              │
 │   391 │   out_dir = out if out is not None else default_cohort_dir(len(ulist │
 │   392 │   log.info("cohort: users=%s | since=%s until=%s", ",".join(ulist),  │
@@ -15933,7 +15933,7 @@ ConnectTimeout: timed out
 │   396 │   │   since=s0,                                                      │
 │   397 │   │   until=u0,                                                      │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/src/sunspot/cohort.py:170 in              │
+│ <repo>/src/sunspot/cohort.py:170 in              │
 │ run_cohort_report                                                            │
 │                                                                              │
 │   167 │   umap: dict[str, pd.Series] = {}                                    │
@@ -15944,7 +15944,7 @@ ConnectTimeout: timed out
 │   172 │   │   )                                                              │
 │   173 │   │   a = cm.get("__all__", pd.Series(dtype=float))                  │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/src/sunspot/github/commits.py:523 in      │
+│ <repo>/src/sunspot/github/commits.py:523 in      │
 │ public_commit_time_series                                                    │
 │                                                                              │
 │   520 │   re-fetching from GitHub. Legacy path ``~/.cache/sunspot/commit_ser │
@@ -15955,7 +15955,7 @@ ConnectTimeout: timed out
 │   525 │   u0 = until or date.today()                                         │
 │   526 │   nrepos = len(repos)                                                │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/src/sunspot/github/commits.py:276 in      │
+│ <repo>/src/sunspot/github/commits.py:276 in      │
 │ list_public_repos                                                            │
 │                                                                              │
 │   273 │   │   │   │   f"/users/{user_login}/repos",                          │
@@ -15966,7 +15966,7 @@ ConnectTimeout: timed out
 │   278 │   │   │   │   lim = r.headers.get("X-RateLimit-Limit", "")           │
 │   279 │   │   │   │   if not github_token() or (lim.isdigit() and int(lim) < │
 │                                                                              │
-│ /Users/4d/Documents/GitHub/sunspot/.venv/lib/python3.12/site-packages/httpx/ │
+│ <repo>/.venv/lib/python3.12/site-packages/httpx/ │
 │ _models.py:829 in raise_for_status                                           │
 │                                                                              │
 │    826 │   │   }                                                             │

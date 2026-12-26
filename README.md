@@ -13,3 +13,15 @@ writes exploratory associations, lag and rolling summaries, and plots.
 The [archived author example](report/docxology/README.md) shows the report
 format. Its associations describe that saved run. The draft manuscript
 replays those artifacts together with synthetic verification fixtures.
+
+## Testing and verification
+
+Tests live under `tests/` and run offline with `pytest` through the locked
+environment. See [docs/verification.md](docs/verification.md) for exact commands
+and the manuscript gates in [docs/manuscript/README.md](docs/manuscript/README.md).
+
+## License and citation
+
+Sunspot is released under the MIT License; see [LICENSE](LICENSE). Cite it with
+the metadata in [CITATION.cff](CITATION.cff), and see [CHANGELOG.md](CHANGELOG.md)
+for release history.
