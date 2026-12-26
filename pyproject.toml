@@ -44,3 +44,9 @@ addopts = ["-m", "not integration"]
 markers = [
     "integration: requires network or GitHub API token",
 ]
+
+[tool.mypy]
+ignore_missing_imports = true
+
+[tool.coverage.report]
+fail_under = 80
