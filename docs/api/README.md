@@ -1,19 +1,12 @@
-# api/
+# API reference — sunspot
 
-Per-module API reference for the `sunspot` package — one markdown file per
-public module, derived from the source (keep in sync when signatures change).
+This directory documents the public Python API surface of sunspot.
 
-| file | module |
-|------|--------|
-| `align.md` | `sunspot.align` — date joins, z-scores, window clipping |
-| `cli.md` | `sunspot.cli` — `correlate` / `cohort` commands and flags |
-| `cohort.md` | `sunspot.cohort` + `cohort_presets` — multi-user runs |
-| `correlate.md` | `sunspot.correlate` — single-user pipeline + artifact tree |
-| `datasets.md` | `sunspot.datasets` — SILSO / OMNI2 / NOAA loaders, URL cache |
-| `github.md` | `sunspot.github` — REST client, commit series, caches |
-| `logutil.md` | `sunspot.logutil` — logging configuration |
-| `stats.md` | `sunspot.stats` — correlation, MI, spectral primitives |
-| `tables.md` | `sunspot.tables` — plaintext CSV sidecars |
-| `viz.md` | `sunspot.viz` — plots, style, mosaic |
+- [index.md](index.md) — generated module, class, and function reference with signatures and docstrings.
 
-Index: [`../README.md`](../README.md).
+`index.md` is generated from the source by `scripts/build_api_docs.py` (AST-based, no imports or network required). Do not hand-edit it; regenerate after changing public modules or docstrings:
+
+```bash
+python scripts/build_api_docs.py --root . --write
+python scripts/build_api_docs.py --root . --check
+```
