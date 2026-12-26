@@ -14,6 +14,10 @@ def main() -> None:
     filename = "archived-author-ssn-scatter.png"
     archived_plot = project / "report" / "docxology" / "ssn" / "scatter.png"
     shutil.copyfile(archived_plot, figures / filename)
+    # Keep the committed manuscript copy synchronized for clean-checkout links.
+    manuscript_figures = project / "docs" / "manuscript" / "figures"
+    manuscript_figures.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(archived_plot, manuscript_figures / filename)
     registry = {
         "figures": [
             {

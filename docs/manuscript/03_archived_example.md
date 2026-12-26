@@ -6,7 +6,7 @@ correlation of approximately 0.045 and Spearman correlation of approximately
 0.191. These values are rounded from the archived JSON. Their differing
 magnitudes illustrate the distinction between a linear and a rank summary.
 
-![Archived sunspot-number association for the repository author. The plotted values come from the original report.](../../output/figures/archived-author-ssn-scatter.png){#fig:archived-author-ssn width=90%}
+![Archived sunspot-number association for the repository author. The plotted values come from the original report.](figures/archived-author-ssn-scatter.png){#fig:archived-author-ssn width=90%}
 
 The figure, rolling table, and lag profile are separate views of that
 observation window. The numerical summary and figure describe an archived
