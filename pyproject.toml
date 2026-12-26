@@ -1,6 +1,7 @@
 [project]
 name = "sunspot"
 version = "0.1.0"
+license = "Apache-2.0"
 description = "Correlate GitHub commit history with sunspot, solar, and geomagnetic/ionospheric proxy time series"
 readme = "README.md"
 authors = [

@@ -17,3 +17,5 @@ public module, derived from the source (keep in sync when signatures change).
 | `viz.md` | `sunspot.viz` — plots, style, mosaic |
 
 Index: [`../README.md`](../README.md).
+
+- [Generated API index](index.md)
