@@ -15,4 +15,5 @@ def test_archived_example_figure_link_resolves() -> None:
     assert targets == ["figures/archived-author-ssn-scatter.png"]
     figure = section.parent / targets[0]
     assert figure.is_file() and figure.stat().st_size > 0
-    assert figure.read_bytes() == (ROOT / "report" / "docxology" / "ssn" / "scatter.png").read_bytes()
+    source = ROOT / "report" / "docxology" / "ssn" / "scatter.png"
+    assert figure.read_bytes() == source.read_bytes()
