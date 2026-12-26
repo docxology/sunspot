@@ -1,0 +1,13 @@
+version = 1
+
+SPDX-PackageName = "sunspot"
+SPDX-PackageVersion = "0.1.0"
+SPDX-PackageSupplier = "Daniel Ari Friedman <danielarifriedman@gmail.com>"
+SPDX-PackageDownloadLocation = "https://github.com/docxology/sunspot"
+SPDX-PackageComment = "Python toolkit for comparing daily activity with solar and geomagnetic observations; MIT licensed"
+
+[[annotations]]
+path = ["src/**", "tests/**", "scripts/**", "docs/**", "report/**", "data/**", "*.md", "*.cff", "*.toml", "*.yaml", "*.yml", "*.json", "uv.lock", "REUSE.toml"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Daniel Ari Friedman"
+SPDX-License-Identifier = "MIT"
