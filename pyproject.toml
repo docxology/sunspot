@@ -3,6 +3,8 @@ name = "sunspot"
 version = "0.1.0"
 description = "Correlate GitHub commit history with sunspot, solar, and geomagnetic/ionospheric proxy time series"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
     { name = "Daniel Ari Friedman", email = "danielarifriedman@gmail.com" }
 ]
