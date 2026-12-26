@@ -41,13 +41,14 @@ def load_silso_daily_tot_v2(
         else:
             import httpx
 
-            p = None  # type: ignore[assignment]
+            p = None
             with httpx.Client(timeout=60.0, follow_redirects=True) as c:
                 r = c.get(url)
                 r.raise_for_status()
                 out = _parse_silso_csv(io.StringIO(r.text))
                 _LOG.info("SILSO daily V2.0: %s rows (no disk cache)", len(out))
                 return out
+        assert p is not None
         text = p.read_text(encoding="utf-8", errors="replace")
     else:
         text = open(url, encoding="utf-8", errors="replace").read()

@@ -292,7 +292,8 @@ def cohort_dendrogram_leaves(
     data = cohort_correlation_dendrogram_data(users_commits, min_row_std=0.0)
     if data is None:
         return None, []
-    excl = [str(x) for x in (data.get("excluded") or [])]
+    excluded_raw = data.get("excluded")
+    excl = [str(x) for x in (excluded_raw if isinstance(excluded_raw, list) else [])]
     z = data.get("linkage")
     lab = data.get("labels")
     if z is None or not isinstance(lab, list) or len(lab) < 2:

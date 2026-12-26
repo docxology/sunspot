@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 from datetime import date
+from typing import Any, cast
 
 import matplotlib
 
@@ -117,7 +118,7 @@ def set_style(
         upd["grid"] = bool(grid)
     if show_metadata_footer is not None:
         upd["show_metadata_footer"] = bool(show_metadata_footer)
-    _CURRENT = replace(_CURRENT, **upd)
+    _CURRENT = replace(_CURRENT, **cast(Any, upd))
     apply_rcparams(_CURRENT)
     return _CURRENT
 

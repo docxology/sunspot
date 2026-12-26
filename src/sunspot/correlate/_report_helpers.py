@@ -71,8 +71,8 @@ def _format_summary(report: dict[str, Any]) -> str:
         ci = block.get("pearson_ci95") or {}
         sci = block.get("spearman_ci95") or {}
         asso = block.get("associations") or []
-        pe = next((a for a in asso if a.get("kind") == "pearson"), {})
-        kt = next((a for a in asso if a.get("kind") == "kendall"), {})
+        pe: dict[str, Any] = next((a for a in asso if a.get("kind") == "pearson"), {})
+        kt: dict[str, Any] = next((a for a in asso if a.get("kind") == "kendall"), {})
         lag = block.get("lag") or {}
         ccf = block.get("ccf") or {}
         lines.append(
