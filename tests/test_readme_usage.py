@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_readme_documents_install_quickstart_and_verification() -> None:
     text = (ROOT / "README.md").read_text(encoding="utf-8")
-    for heading in ("## Install", "## Quick start", "## Verification", "## Testing and verification"):
+    headings = ("## Install", "## Quick start", "## Verification", "## Testing and verification")
+    for heading in headings:
         assert heading in text
     for command in (
         "uv sync --locked --all-groups",
