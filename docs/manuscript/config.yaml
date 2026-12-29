@@ -1,7 +1,7 @@
 paper:
   title: "Sunspot as an Exploratory Time-Series Toolkit"
   subtitle: "Calendar alignment, descriptive associations, and archived replay"
-  version: "0.1.0"
+  version: "2026.12.29"
 
 authors:
   - name: "Daniel Ari Friedman"
