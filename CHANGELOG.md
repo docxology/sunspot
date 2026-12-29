@@ -6,6 +6,15 @@ declared in `pyproject.toml`.
 
 ## [Unreleased]
 
+### Fixed
+
+- Refresh provisional UTC commit counts without double counting. Preserve
+  cached rows across incomplete requests and prevent stale legacy files,
+  empty stable CSVs or invalid metadata from marking provisional counts complete.
+- Compute Spearman ranks within each rolling window and include every week
+  in pooled cohort heatmaps.
+- List importable package names in the generated API reference.
+
 ## [2026.12.29] (planned)
 
 ### Changed

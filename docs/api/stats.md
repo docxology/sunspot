@@ -17,7 +17,7 @@
 | `partial_correlation(a, b, controls, *, method="pearson") -> (rho, p, n)` | Pearson or Spearman partial correlation via OLS residuals, where `controls` is a list of aligned `Series`. |
 | `acf_values(x, *, n_lags=60) -> (np.ndarray, float)` | Autocorrelation up to `n_lags`; returns `(acf, ci_band)` where `ci_band` is the ±95 % white-noise band `1.96/sqrt(n)`. |
 | `pacf_values(x, *, n_lags=30) -> (np.ndarray, float)` | Partial autocorrelation (Yule–Walker) up to `n_lags`; returns `(pacf, ci_band)`. |
-| `lag_window_grid(commits, metric, *, lags=None, windows=None, method="spearman")` | Returns `(grid, lags, windows)`; median rolling corr in each (lag, window) cell. |
+| `lag_window_grid(commits, metric, *, lags=None, windows=None, method="spearman")` | Returns `(grid, lags, windows)` with the median finite rolling correlation per cell. Spearman ranks paired observations within each window after shifting commits. |
 | `cross_metric_corr_matrix(frame, *, method="spearman") -> pd.DataFrame` | Square symmetric matrix. |
 | `fdr_on_pvalues(p, *, q=0.1) -> np.ndarray[bool]` | Benjamini–Hochberg two-sided. |
 | `rolling_pearson(a, b, window=30) -> pd.Series` | Uses `join_on_dates` internally. |

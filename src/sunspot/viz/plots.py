@@ -24,6 +24,7 @@ from sunspot.align.join import zscore  # noqa: E402
 from sunspot.stats.correlation import (  # noqa: E402
     CCFResult,
     LagResult,
+    _rolling_spearman,
     acf_values,
     association_metrics,
     cross_correlation_function,
@@ -384,7 +385,7 @@ def save_rolling_corr(
     b = b.reindex(common)
     min_p = max(3, window // 3)
     rp = a.rolling(window, min_periods=min_p).corr(b)
-    rs = a.rank().rolling(window, min_periods=min_p).corr(b.rank())
+    rs = _rolling_spearman(a, b, window, min_p)
     fig, ax = plt.subplots(figsize=(12, 3.8))
     ax.axhline(0.0, color=s.grid_color, linewidth=0.8)
     sig_thresh = float(1.96 / np.sqrt(max(window, 2)))

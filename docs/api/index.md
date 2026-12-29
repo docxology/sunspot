@@ -7,55 +7,55 @@ Package version: `2026.12.29`
 
 ## Modules
 
-- `src.sunspot`
-- `src.sunspot.align`
-- `src.sunspot.align.join`
-- `src.sunspot.cli`
-- `src.sunspot.cohort`
-- `src.sunspot.cohort_presets`
-- `src.sunspot.config`
-- `src.sunspot.correlate`
-- `src.sunspot.correlate._constants`
-- `src.sunspot.correlate._io`
-- `src.sunspot.correlate._report_helpers`
-- `src.sunspot.correlate._series`
-- `src.sunspot.correlate.pipeline`
-- `src.sunspot.datasets`
-- `src.sunspot.datasets.cache`
-- `src.sunspot.datasets.noaa_swpc`
-- `src.sunspot.datasets.omni`
-- `src.sunspot.datasets.silso`
-- `src.sunspot.github`
-- `src.sunspot.github.client`
-- `src.sunspot.github.commit_cache`
-- `src.sunspot.github.commits`
-- `src.sunspot.logutil`
-- `src.sunspot.stats`
-- `src.sunspot.stats.correlation`
-- `src.sunspot.stats.information`
-- `src.sunspot.stats.multi_user`
-- `src.sunspot.stats.per_repo`
-- `src.sunspot.stats.spectral`
-- `src.sunspot.tables`
-- `src.sunspot.timeutil`
-- `src.sunspot.viz`
-- `src.sunspot.viz.cohort`
-- `src.sunspot.viz.mosaic`
-- `src.sunspot.viz.multi_user`
-- `src.sunspot.viz.plots`
-- `src.sunspot.viz.style`
+- `sunspot`
+- `sunspot.align`
+- `sunspot.align.join`
+- `sunspot.cli`
+- `sunspot.cohort`
+- `sunspot.cohort_presets`
+- `sunspot.config`
+- `sunspot.correlate`
+- `sunspot.correlate._constants`
+- `sunspot.correlate._io`
+- `sunspot.correlate._report_helpers`
+- `sunspot.correlate._series`
+- `sunspot.correlate.pipeline`
+- `sunspot.datasets`
+- `sunspot.datasets.cache`
+- `sunspot.datasets.noaa_swpc`
+- `sunspot.datasets.omni`
+- `sunspot.datasets.silso`
+- `sunspot.github`
+- `sunspot.github.client`
+- `sunspot.github.commit_cache`
+- `sunspot.github.commits`
+- `sunspot.logutil`
+- `sunspot.stats`
+- `sunspot.stats.correlation`
+- `sunspot.stats.information`
+- `sunspot.stats.multi_user`
+- `sunspot.stats.per_repo`
+- `sunspot.stats.spectral`
+- `sunspot.tables`
+- `sunspot.timeutil`
+- `sunspot.viz`
+- `sunspot.viz.cohort`
+- `sunspot.viz.mosaic`
+- `sunspot.viz.multi_user`
+- `sunspot.viz.plots`
+- `sunspot.viz.style`
 
-## `src.sunspot`
+## `sunspot`
 
 Correlate GitHub activity with sunspot, solar, and geomagnetic proxy data.
 
 
-## `src.sunspot.align`
+## `sunspot.align`
 
 No module docstring.
 
 
-## `src.sunspot.align.join`
+## `sunspot.align.join`
 
 No module docstring.
 
@@ -69,7 +69,7 @@ No module docstring.
 | `zscore` | `zscore(s)` |  |
 
 
-## `src.sunspot.cli`
+## `sunspot.cli`
 
 No module docstring.
 
@@ -82,7 +82,7 @@ No module docstring.
 | `main` | `main()` |  |
 
 
-## `src.sunspot.cohort`
+## `sunspot.cohort`
 
 Cohort (multi-user-only) run: no single-anchor per-metric deep dive.
 
@@ -96,7 +96,7 @@ Cohort (multi-user-only) run: no single-anchor per-metric deep dive.
 | `run_cohort_report` | `run_cohort_report(logins, *, since, until, metrics, out_dir, use_commit_cache, make_mosaic, style_overrides, since_policy, min_active_days, large_cohort)` | Multi-user run only: writes ``data/commits/`` (``daily.csv`` = sum of users, |
 
 
-## `src.sunspot.cohort_presets`
+## `sunspot.cohort_presets`
 
 Built-in login lists for :func:`sunspot.cohort.run_cohort_report` and the
 
@@ -107,7 +107,7 @@ Built-in login lists for :func:`sunspot.cohort.run_cohort_report` and the
 | `expand_preset` | `expand_preset(name)` | Return a login tuple for a named bundle. |
 
 
-## `src.sunspot.config`
+## `sunspot.config`
 
 Authoritative environment variable names and defaults for sunspot.
 
@@ -123,17 +123,17 @@ Authoritative environment variable names and defaults for sunspot.
 | `read_plot_style_env` | `read_plot_style_env()` | Env (font_scale, line_width, dpi, theme); bad floats use module defaults. |
 
 
-## `src.sunspot.correlate`
+## `sunspot.correlate`
 
 Join commit activity with geophysical series and emit artifacts.
 
 
-## `src.sunspot.correlate._constants`
+## `sunspot.correlate._constants`
 
 Shared paths and spectral band definitions for the correlate pipeline.
 
 
-## `src.sunspot.correlate._io`
+## `sunspot.correlate._io`
 
 Commit artifact writers and methods.md for correlate runs.
 
@@ -144,17 +144,17 @@ Commit artifact writers and methods.md for correlate runs.
 | `default_correlate_dir` | `default_correlate_dir(user, since, until)` | Default run directory: ``output/correlate/{user}__{since}__{until}/``. |
 
 
-## `src.sunspot.correlate._report_helpers`
+## `sunspot.correlate._report_helpers`
 
 Text and JSON-shaped report fragments for correlate output.
 
 
-## `src.sunspot.correlate._series`
+## `sunspot.correlate._series`
 
 Geophysical series loading shared with cohort.
 
 
-## `src.sunspot.correlate.pipeline`
+## `sunspot.correlate.pipeline`
 
 Single-user correlation report orchestration.
 
@@ -165,12 +165,12 @@ Single-user correlation report orchestration.
 | `run_correlation_report` | `run_correlation_report(user, *, since, until, metrics, out_dir, use_commit_cache, compare_user_logins, rolling_window, lag_max, make_mosaic, bootstrap, prewhiten, top_repos, enable_acf, enable_spectral, style_overrides)` | Write results under ``out_dir`` with: |
 
 
-## `src.sunspot.datasets`
+## `sunspot.datasets`
 
 Fetch and parse public solar / geomagnetic time series.
 
 
-## `src.sunspot.datasets.cache`
+## `sunspot.datasets.cache`
 
 Local cache for downloaded science text/CSV products.
 
@@ -184,7 +184,7 @@ Local cache for downloaded science text/CSV products.
 | `read_text_cached` | `read_text_cached(url, **kwargs)` |  |
 
 
-## `src.sunspot.datasets.noaa_swpc`
+## `sunspot.datasets.noaa_swpc`
 
 NOAA SWPC text products (recent window).
 
@@ -195,7 +195,7 @@ NOAA SWPC text products (recent window).
 | `load_noaa_daily_solar_indices` | `load_noaa_daily_solar_indices(text, *, url, cache)` | Parse NOAA daily solar indices (recent days). |
 
 
-## `src.sunspot.datasets.omni`
+## `sunspot.datasets.omni`
 
 NASA GSFC/SPDF OMNI2 hourly flat files, aggregated to daily means.
 
@@ -207,7 +207,7 @@ NASA GSFC/SPDF OMNI2 hourly flat files, aggregated to daily means.
 | `load_omni2_daily` | `load_omni2_daily(years, *, cache)` |  |
 
 
-## `src.sunspot.datasets.silso`
+## `sunspot.datasets.silso`
 
 WDC-SILSO daily total sunspot number (version 2.0).
 
@@ -218,12 +218,12 @@ WDC-SILSO daily total sunspot number (version 2.0).
 | `load_silso_daily_tot_v2` | `load_silso_daily_tot_v2(path_or_url, *, cache)` | Load SILSO daily total SSN (V2.0) into a DataFrame. |
 
 
-## `src.sunspot.github`
+## `sunspot.github`
 
 GitHub public commit time series (REST API) with a local cache.
 
 
-## `src.sunspot.github.client`
+## `sunspot.github.client`
 
 No module docstring.
 
@@ -238,7 +238,7 @@ No module docstring.
 | `http_client` | `http_client()` |  |
 
 
-## `src.sunspot.github.commit_cache`
+## `sunspot.github.commit_cache`
 
 On-disk cache for per-repository daily commit counts (avoids re-fetching GitHub API).
 
@@ -259,7 +259,7 @@ On-disk cache for per-repository daily commit counts (avoids re-fetching GitHub 
 | `save_first_commit_date` | `save_first_commit_date(user_login, d)` |  |
 
 
-## `src.sunspot.github.commits`
+## `sunspot.github.commits`
 
 No module docstring.
 
@@ -274,7 +274,7 @@ No module docstring.
 | `public_commit_time_series` | `public_commit_time_series(user_login, *, since, until, use_commit_cache)` | One daily commit-count series per public non-fork repo, plus ``__all__`` (sum over repos). |
 
 
-## `src.sunspot.logutil`
+## `sunspot.logutil`
 
 Stdlib logging setup for the ``sunspot`` package (stderr, consistent format).
 
@@ -286,12 +286,12 @@ Stdlib logging setup for the ``sunspot`` package (stderr, consistent format).
 | `configure_sunspot_logging` | `configure_sunspot_logging(*, level, stream, force)` | Attach a single :class:`StreamHandler` to the ``sunspot`` logger. |
 
 
-## `src.sunspot.stats`
+## `sunspot.stats`
 
 No module docstring.
 
 
-## `src.sunspot.stats.correlation`
+## `sunspot.stats.correlation`
 
 No module docstring.
 
@@ -331,7 +331,7 @@ No class docstring.
 | `moving_average_correlation_curve` | `moving_average_correlation_curve(a, b, *, windows, method, alpha)` | Correlation of ``MA_w(a)`` vs ``MA_w(b)`` for several smoothing windows ``w``. |
 
 
-## `src.sunspot.stats.information`
+## `sunspot.stats.information`
 
 Information-theoretic association measures.
 
@@ -351,7 +351,7 @@ Mutual-information lag profile.
 | `mutual_information_lag_curve` | `mutual_information_lag_curve(a, b, *, max_lag, method, bins, k)` | Mutual-information vs integer lag, mirroring |
 
 
-## `src.sunspot.stats.multi_user`
+## `sunspot.stats.multi_user`
 
 Cross-user statistics for comparing multiple GitHub commit histories against
 
@@ -367,7 +367,7 @@ Cross-user statistics for comparing multiple GitHub commit histories against
 | `hierarchical_user_order` | `hierarchical_user_order(users_commits)` | Leave order from average-linkage on correlation distance between per-user |
 
 
-## `src.sunspot.stats.per_repo`
+## `sunspot.stats.per_repo`
 
 Per-repository associations between commit activity and geophysical metrics.
 
@@ -378,7 +378,7 @@ Per-repository associations between commit activity and geophysical metrics.
 | `per_repo_associations` | `per_repo_associations(commits_by_repo, metrics_frame, *, method, min_active_days, fdr_q)` | For every (repo, metric) pair, compute the rank or linear correlation over |
 
 
-## `src.sunspot.stats.spectral`
+## `sunspot.stats.spectral`
 
 Spectral analysis for daily-cadence sunspot/commit series.
 
@@ -401,7 +401,7 @@ No class docstring.
 | `band_power` | `band_power(p, *, min_period_days, max_period_days)` | Fraction of total frequency-integrated LS power inside the period band |
 
 
-## `src.sunspot.tables`
+## `sunspot.tables`
 
 Plaintext (CSV) sidecars for every statistical block in ``report.json``.
 
@@ -412,7 +412,7 @@ Plaintext (CSV) sidecars for every statistical block in ``report.json``.
 | `write_analysis_tables` | `write_analysis_tables(report, analysis_dir, *, lag_results, ccf_results)` | Emit one CSV per analysis under ``analysis_dir/tables/``. |
 
 
-## `src.sunspot.timeutil`
+## `sunspot.timeutil`
 
 Small date/time helpers for UTC-day alignment.
 
@@ -423,12 +423,12 @@ Small date/time helpers for UTC-day alignment.
 | `utc_today` | `utc_today()` | Return the current UTC calendar date, independent of the local timezone. |
 
 
-## `src.sunspot.viz`
+## `sunspot.viz`
 
 No module docstring.
 
 
-## `src.sunspot.viz.cohort`
+## `sunspot.viz.cohort`
 
 Cohort-level plots: PCA of users, weekly activity heatmap, and dendrogram.
 
@@ -444,7 +444,7 @@ Cohort-level plots: PCA of users, weekly activity heatmap, and dendrogram.
 | `save_correlation_distribution_histogram` | `save_correlation_distribution_histogram(mu_long, *, metric, out, out_csv, period, style, n_cohort)` | Histogram of Spearman ``rho`` across users for one geophysical metric. |
 
 
-## `src.sunspot.viz.mosaic`
+## `sunspot.viz.mosaic`
 
 Hierarchical graphical abstract: pack PNGs under ``visualizations/`` into one figure.
 
@@ -458,7 +458,7 @@ Hierarchical graphical abstract: pack PNGs under ``visualizations/`` into one fi
 | `assemble_cohort_mosaic` | `assemble_cohort_mosaic(out_root, *, mosaic_name, write_svg)` | Build a *compact* mosaic: banner, cohort executive, dynamics compare, |
 
 
-## `src.sunspot.viz.multi_user`
+## `sunspot.viz.multi_user`
 
 Multi-user comparison visualisations.
 
@@ -473,7 +473,7 @@ Multi-user comparison visualisations.
 | `save_multi_user_phase` | `save_multi_user_phase(users_commits, ssn, *, out, period, style)` | Per-user commit MA(30) versus z(SSN) using a *shared* x-axis of z(SSN) |
 
 
-## `src.sunspot.viz.plots`
+## `sunspot.viz.plots`
 
 Plot functions for the sunspot pipeline.
 
@@ -508,7 +508,7 @@ Plot functions for the sunspot pipeline.
 | `save_mi_lag_curve` | `save_mi_lag_curve(commits, metric, *, out, metric_label, max_lag, method, bins, k, period, style)` | Mutual-information vs integer day-lag, the nonlinear analogue to the lag |
 
 
-## `src.sunspot.viz.style`
+## `sunspot.viz.style`
 
 Centralized matplotlib style for sunspot plots.
 

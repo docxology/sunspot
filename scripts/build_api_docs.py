@@ -54,7 +54,8 @@ def _is_public(name: str) -> bool:
 
 
 def _module_label(path: Path, root: Path, package_root: Path) -> str:
-    rel = path.relative_to(package_root.parent if package_root.name == "src" else root)
+    src = root / "src"
+    rel = path.relative_to(src if package_root.is_relative_to(src) else root)
     parts = list(rel.with_suffix("").parts)
     if parts and parts[-1] == "__init__":
         parts = parts[:-1]

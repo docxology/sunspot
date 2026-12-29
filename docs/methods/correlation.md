@@ -53,6 +53,11 @@ significance bands. It is descriptive (no test), useful for spotting
 regime changes (e.g. a particular solar cycle in which the dependence
 flips sign).
 
+Both the plot and the lag grid compute Spearman ρ by ranking the finite
+pairs in each trailing window, assigning tied values their average rank.
+A window needs at least `max(3, window // 3)` pairs and variation in both
+series. The lag grid takes the median of the defined coefficients.
+
 ## Moving-average correlation curve
 
 `save_ma_correlation_curve` runs Pearson and Spearman with their 95 %
