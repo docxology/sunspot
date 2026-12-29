@@ -415,6 +415,39 @@ def pearson_with_ci(
     return r, lo, hi, p, n
 
 
+def _rolling_spearman(
+    a: pd.Series, b: pd.Series, window: int, min_periods: int,
+) -> pd.Series:
+    """Rank paired observations within each trailing window of aligned series."""
+    if window < min_periods:
+        raise ValueError("window must be at least min_periods")
+    result = np.full(len(a), np.nan)
+    if len(a) < min_periods:
+        return pd.Series(result, index=a.index)
+
+    values = np.stack([a.to_numpy(dtype=float), b.to_numpy(dtype=float)])
+    values[:, ~np.isfinite(values).all(axis=0)] = np.nan
+    width = min(window, len(a))
+    padded = np.pad(values, ((0, 0), (width - 1, 0)), constant_values=np.nan)
+    windows = np.lib.stride_tricks.sliding_window_view(padded, width, axis=1)
+    # Bound the temporary rank arrays even for long histories and large windows.
+    batch = max(1, 250_000 // width)
+    for start in range(0, len(a), batch):
+        block = windows[:, start : start + batch]
+        counts = np.isfinite(block[0]).sum(axis=1)
+        ranks = scipy_stats.rankdata(block, axis=-1, method="average", nan_policy="omit")
+        # Average ranks have mean (n + 1) / 2, including when there are ties.
+        ranks -= (counts[:, None] + 1) / 2
+        ranks[np.isnan(ranks)] = 0
+        x, y = ranks
+        scale = np.sqrt((x * x).sum(axis=1) * (y * y).sum(axis=1))
+        np.divide(
+            (x * y).sum(axis=1), scale, out=result[start : start + batch],
+            where=(counts >= min_periods) & (scale > 0),
+        )
+    return pd.Series(result, index=a.index)
+
+
 def lag_window_grid(
     commits: pd.Series,
     metric: pd.Series,
@@ -444,10 +477,7 @@ def lag_window_grid(
         for j, w in enumerate(windows):
             min_p = max(3, w // 3)
             if method == "spearman":
-                # rank then rolling Pearson on ranks
-                ar = ak.rank()
-                br = b.rank()
-                roll = ar.rolling(w, min_periods=min_p).corr(br)
+                roll = _rolling_spearman(ak, b, w, min_p)
             else:
                 roll = ak.rolling(w, min_periods=min_p).corr(b)
             arr = roll.to_numpy(dtype=float)

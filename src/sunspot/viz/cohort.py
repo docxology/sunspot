@@ -127,7 +127,7 @@ def save_cohort_timeseries_heatmap(
 ) -> None:
     """
     Weekly sums, z-scored per user, downsampled to ``max_cols`` if needed
-    (column mean preserved).
+    by averaging consecutive blocks that cover every week.
     """
     s = _push(style)
     if not users_commits:
@@ -141,10 +141,8 @@ def save_cohort_timeseries_heatmap(
     z = (x - m) / sd
     t = z.shape[1]
     if t > max_cols:
-        n_blk = t // max_cols + (1 if t % max_cols else 0)
-        chunk = t // n_blk
-        ar = [z[:, i * chunk : (i + 1) * chunk].mean(axis=1) for i in range(n_blk)]
-        arr = np.column_stack(ar)
+        blocks = np.array_split(z, max_cols, axis=1)
+        arr = np.column_stack([block.mean(axis=1) for block in blocks])
     else:
         arr = z
     users = [str(c) for c in w.columns.tolist()]

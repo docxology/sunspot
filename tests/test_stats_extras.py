@@ -9,6 +9,7 @@ from sunspot.stats import (
     pearson_with_ci,
     per_repo_associations,
 )
+from sunspot.stats.correlation import _rolling_spearman
 
 
 def _series(seed: int, n: int = 200, scale: float = 1.0) -> pd.Series:
@@ -53,6 +54,41 @@ def test_cross_metric_corr_matrix_symmetric_with_ones_on_diagonal() -> None:
     assert m.shape == (3, 3)
     assert np.allclose(np.diag(arr), 1.0)
     assert np.allclose(arr, arr.T, equal_nan=True)
+
+
+def test_grid_matches_window_local_spearman_with_ties_and_gaps() -> None:
+    a = pd.Series([2, 2, 2, 5, 1, 3, np.nan, 3, 4, 0, 2, 7])
+    b = pd.Series([1, 4, 3, 2, np.nan, 2, 0, 5, 3, 3, 8, 2])
+    grid, lags, windows = lag_window_grid(a, b, lags=[-1, 0, 2], windows=[4, 6, 12])
+    for i, lag in enumerate(lags):
+        pairs = pd.concat([a.shift(lag), b], axis=1)
+        for j, width in enumerate(windows):
+            values = []
+            for end in range(1, len(a) + 1):
+                local = pairs.iloc[max(0, end - width) : end].dropna()
+                if len(local) >= max(3, width // 3) and local.nunique().min() > 1:
+                    values.append(sst.spearmanr(local.iloc[:, 0], local.iloc[:, 1]).statistic)
+            assert values
+            np.testing.assert_allclose(grid[i, j], np.median(values), atol=1e-14)
+
+    flat, _, _ = lag_window_grid(a * 0, b, lags=[0], windows=[4, 90])
+    assert np.isnan(flat).all()
+
+
+def test_rolling_spearman_across_batches() -> None:
+    # A width of 500 puts the first batch boundary at observation 500.
+    a = pd.Series(np.arange(512, dtype=float) % 17)
+    b = pd.Series(np.arange(512, dtype=float) % 13)
+    a.iloc[498:503] = 3
+    b.iloc[[497, 501]] = np.nan
+    a.iloc[504] = np.inf
+    actual = _rolling_spearman(a, b, window=500, min_periods=166)
+    for end in (499, 500, 501, 502, 505, 512):
+        start = max(0, end - 500)
+        x, y = a.iloc[start:end].to_numpy(), b.iloc[start:end].to_numpy()
+        keep = np.isfinite(x) & np.isfinite(y)
+        expected = sst.spearmanr(x[keep], y[keep]).statistic
+        np.testing.assert_allclose(actual.iloc[end - 1], expected, atol=1e-14)
 
 
 def test_moving_average_correlation_curve_increases_with_smoothing() -> None:

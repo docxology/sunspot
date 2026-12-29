@@ -27,7 +27,7 @@ Environment overrides at import time:
 | `save_dual_axis(commits, solar, *, out, right_label, period=None, style=None)` | Commits (left) vs z-scored series (right). |
 | `save_scatter(commits, solar, *, out, metric_label, period=None, style=None)` | Scatter with regression line and r/ρ/τ in title; hexbin density when n > 500. |
 | `save_regression(commits, metric, *, out, metric_label, period=None, style=None) -> dict` | OLS `commits ~ z(metric)` with 95 % band + residual inset. Returns coefficients, R², σ², Pearson r/CI/p, **Durbin–Watson** for residual AR(1), and **D'Agostino-Pearson** omnibus normality (`stat`, `p`); same diagnostics annotated on the plot. |
-| `save_rolling_corr(commits, metric, *, out, window=90, metric_label, period=None, style=None)` | Rolling Pearson and Spearman overlay. |
+| `save_rolling_corr(commits, metric, *, out, window=90, metric_label, period=None, style=None)` | Rolling Pearson and Spearman overlay with ranks computed within each window. |
 | `save_lag_heatmap(commits, metric, *, out, lags=, windows=, metric_label, period=None, style=None)` | `lag_window_grid` heatmap (median rolling Spearman). |
 | `save_distribution(commits, metric, *, out, metric_label, period=None, style=None)` | Commits log-y histogram + metric histogram. |
 | `save_monthly(commits, metric, *, out, metric_label, period=None, style=None)` | Monthly commit totals + monthly metric mean. |
@@ -66,7 +66,7 @@ Cohort runs only; backend `Agg` like other viz modules. Uses [`cohort_correlatio
 |----------|------|
 | `save_cohort_pca_scatter(pca, *, out, period=None, style=None)` | Users in PC1–PC2 space from `pca_users_weekly` output. |
 | `save_cohort_dendrogram(users_commits, *, out, period=None, style=None)` | Average-linkage dendrogram; metadata may note how many logins were excluded. |
-| `save_cohort_timeseries_heatmap(users_commits, *, out, max_cols=260, period=None, style=None)` | Weekly sums, per-user z-score, downsampled columns if long. |
+| `save_cohort_timeseries_heatmap(users_commits, *, out, max_cols=260, period=None, style=None)` | Weekly sums standardized per user. Longer series are averaged in `max_cols` consecutive blocks covering every week. |
 | `save_cohort_user_summary(user_summary, *, out, period=None, style=None)` | Per-user total commits and active-day bars. |
 | `save_correlation_distribution_histogram(mu_long, *, metric, out, out_csv, period=None, style=None) -> dict` | Histogram of per-user Spearman ρ for one metric; writes PNG + per-metric CSV; returns summary for `report.json`. |
 

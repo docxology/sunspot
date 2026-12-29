@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pandas as pd
 
 from sunspot import config
 from sunspot.datasets.cache import default_cache_dir
+from sunspot.timeutil import utc_today
 
 _LOG = logging.getLogger(__name__)
 
@@ -111,6 +113,8 @@ def _read_meta_until(path: Path) -> date | None:
         return None
     try:
         data = json.loads(meta.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return None
         until_s = data.get("until")
         if not isinstance(until_s, str):
             return None
@@ -126,8 +130,23 @@ def _covered_until(series: pd.Series, path: Path) -> date | None:
     if recorded is not None:
         return recorded
     if len(series):
-        return pd.Timestamp(series.index.max()).date()
+        # The last observation may have been written while that UTC day was
+        # still open. Midnight alone cannot certify it if the sidecar is lost.
+        return pd.Timestamp(series.index.max()).date() - timedelta(days=1)
     return None
+
+
+def _write_series_meta(
+    path: Path, user: str, full_name: str, since: date, until: date, rows: int,
+) -> None:
+    meta = {
+        "user": user,
+        "full_name": full_name,
+        "since": since.isoformat(),
+        "until": until.isoformat(),
+        "rows": rows,
+    }
+    commit_series_meta_path(path).write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
 
 def _clip_series_to_window(s: pd.Series, since: date, until: date) -> pd.Series:
@@ -148,29 +167,57 @@ def load_commit_series_coverage(
     """
     Return ``(series, covered_until)`` for a cached per-repo series.
 
-    Looks up the legacy exact-window file first (``{repo}__{since}__{until}.csv``)
-    and otherwise the stable per-(user, repo, since) file. When the stable file's
-    recorded ``until`` stops before the requested ``until``, the caller receives
-    the covered range so it can fetch only the missing tail and extend the cache.
+    Prefer the stable per-(user, repo, since) file, including any provisional
+    counts beyond its last complete UTC day. Fall back to a legacy exact-window
+    file only when no stable series is available. A provisional legacy window
+    is copied to the stable cache to preserve its cutoff across midnight.
     """
+    yesterday = utc_today() - timedelta(days=1)
+    stable = stable_commit_series_cache_path(user, full_name, since, root=root)
+    s = _read_commit_series_path(stable)
+    if s is not None:
+        covered = _covered_until(s, stable)
+        if covered is None:
+            return None
+        if covered > yesterday:
+            # An older writer may have certified today. Persist the correction
+            # before a failed refresh can let that claim survive midnight.
+            covered = yesterday
+            try:
+                _write_series_meta(stable, user, full_name, since, covered, len(s))
+            except OSError as e:
+                _LOG.debug("commit coverage correction failed %s: %s", stable, e)
+        return s, covered
+
     p = commit_series_cache_path(user, full_name, since, until, root=root)
     s = _read_commit_series_path(p)
-    if s is not None:
-        return s, until
-    if root is None:
+    if s is None and root is None:
         p2 = commit_series_cache_path(
             user, full_name, since, until, root=_legacy_commit_series_dir(),
         )
         s = _read_commit_series_path(p2)
-        if s is not None:
-            return s, until
-    p3 = stable_commit_series_cache_path(user, full_name, since, root=root)
-    s = _read_commit_series_path(p3)
     if s is None:
         return None
-    covered = _covered_until(s, p3)
-    if covered is None:
-        return None
+    covered = min(until, yesterday)
+    # An interrupted stable write can leave an empty CSV or an orphaned
+    # sidecar. Retry the final legacy day even after midnight. A surviving
+    # cutoff can shorten coverage, but cannot certify an unreadable CSV.
+    if stable.exists() or stable.is_symlink() or commit_series_meta_path(stable).exists():
+        covered = min(covered, until - timedelta(days=1))
+        previous = _read_meta_until(stable)
+        if previous is not None:
+            covered = min(covered, previous)
+    if covered < until:
+        try:
+            # Only fill a missing or zero-length regular file during lookup.
+            # Preserve unreadable data and never follow a link to write a copy.
+            if stable.is_symlink() or (
+                stable.exists() and (not stable.is_file() or stable.stat().st_size != 0)
+            ):
+                return s, covered
+            save_commit_series_cache(s, user, full_name, since, covered, root=root)
+        except OSError as e:
+            _LOG.debug("legacy commit cache migration failed %s: %s", stable, e)
     return s, covered
 
 
@@ -207,15 +254,22 @@ def save_commit_series_cache(
     out = series.sort_index()
     if out.name is None:
         out.name = "commits"
-    out.to_csv(p, index_label="date")
-    meta = {
-        "user": user,
-        "full_name": full_name,
-        "since": since.isoformat(),
-        "until": until.isoformat(),
-        "rows": int(len(out)),
-    }
-    commit_series_meta_path(p).write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    covered = min(until, utc_today() - timedelta(days=1))
+    # Stage both files on the destination filesystem. Publish new rows before
+    # advancing a cutoff, and lower stale coverage before replacing the rows.
+    meta = commit_series_meta_path(p)
+    previous = _read_meta_until(p)
+    with TemporaryDirectory(dir=p.parent) as staging:
+        staged = Path(staging) / p.name
+        out.to_csv(staged, index_label="date")
+        _write_series_meta(staged, user, full_name, since, covered, len(out))
+        staged_meta = commit_series_meta_path(staged)
+        if not p.exists() or p.stat().st_size == 0 or (previous and previous > covered):
+            staged_meta.replace(meta)
+            staged.replace(p)
+        else:
+            staged.replace(p)
+            staged_meta.replace(meta)
     _LOG.debug("wrote commit cache %s", p)
     return p
 
@@ -235,6 +289,8 @@ def try_load_first_commit_date(user_login: str) -> date | None:
         data = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError, json.JSONDecodeError) as e:
         _LOG.debug("first_commit_date cache read failed %s: %s", p, e)
+        return None
+    if not isinstance(data, dict):
         return None
     ds = data.get("first_commit_date") or data.get("date")
     if not ds or not isinstance(ds, str):

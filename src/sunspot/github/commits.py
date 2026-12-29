@@ -392,14 +392,57 @@ def iter_commits(
 ) -> Iterator[tuple[str, datetime]]:
     """
     Walk ``/commits`` in reverse chronological order. Returns no rows if the
-    API responds with HTTP 409 (empty or conflict) or 404 (repo missing,
-    e.g. renamed or deleted but still listed). Commits are limited to
+    first page responds with HTTP 409 (empty or conflict) or 404 (repo missing,
+    e.g. renamed or deleted but still listed). On later pages these responses
+    stop iteration without retracting earlier results. Commits are limited to
     ``since``/``until`` (passed to the API) so we do not page backward from
     HEAD through years of history when only a window is needed — pathological
     for large repos (e.g. the Linux kernel). Stop when a page is short or
     the oldest commit on a page is entirely before ``since`` (safety for
     pre-filtered responses).
     """
+    yield from _iter_commit_rows(
+        user_login, full_name, default_branch,
+        since=since, until=until, client=client, require_complete=False,
+    )
+
+
+def _decode_commit_page(
+    response: httpx.Response, *, require_complete: bool,
+) -> list[tuple[str, datetime | None]]:
+    """Prevent partial responses or malformed records from certifying empty days."""
+    if require_complete and response.status_code != 200:
+        # Other 2xx statuses (notably 206) do not certify a full page.
+        raise httpx.HTTPStatusError(
+            "incomplete commit page", request=response.request, response=response,
+        )
+    try:
+        batch = response.json()
+        if require_complete and not isinstance(batch, list):
+            raise ValueError("expected a list of commits")
+        rows = [(item.get("sha") or "", _commit_dt(item)) for item in batch]
+        if require_complete and any(
+            not isinstance(sha, str) or not sha or dt is None for sha, dt in rows
+        ):
+            raise ValueError("incomplete commit record")
+    except (AttributeError, TypeError, ValueError, OverflowError) as e:
+        if not require_complete:
+            raise
+        raise httpx.DecodingError("invalid commit page", request=response.request) from e
+    return rows
+
+
+def _iter_commit_rows(
+    user_login: str,
+    full_name: str,
+    default_branch: str,
+    *,
+    since: date | None,
+    until: date | None,
+    client: httpx.Client | None,
+    require_complete: bool,
+) -> Iterator[tuple[str, datetime]]:
+    """Allow public iteration to stop on 404/409, but fail incomplete cache refreshes."""
     c = client or http_client()
     path = default_sqlite_path()
     if since is None:
@@ -416,16 +459,16 @@ def iter_commits(
                 f"/repos/{full_name}/commits",
                 params=_commit_list_utc_params(user_login, default_branch, page, since, until),
             )
-            if r.status_code == 409:
+            if not require_complete and r.status_code == 409:
                 _LOG.warning("skipping %s: empty or conflict (HTTP 409)", full_name)
                 break
-            if r.status_code == 404:
+            if not require_complete and r.status_code == 404:
                 _LOG.warning("skipping %s: not found (HTTP 404)", full_name)
                 break
             r.raise_for_status()
             _throttle(r.headers.get("X-RateLimit-Remaining"))
             time.sleep(0.1)
-            batch: list[dict[str, Any]] = r.json()
+            batch = _decode_commit_page(r, require_complete=require_complete)
             if page == 1 or page % _COMMIT_PAGE_INFO_INTERVAL == 0:
                 _LOG.info(
                     "commits %s: page %s, batch=%s, yielded=%s (big repos need many pages)",
@@ -445,9 +488,7 @@ def iter_commits(
             if not batch:
                 break
             oldest: date | None = None
-            for item in batch:
-                sha = item.get("sha") or ""
-                dta = _commit_dt(item)
+            for sha, dta in batch:
                 if dta is None or not sha:
                     continue
                 d = dta.date()
@@ -462,7 +503,8 @@ def iter_commits(
                 yield sha, dta
             if len(batch) < 100:
                 break
-            if oldest is not None and oldest < since:
+            # One old author date does not prove a full page was the last one.
+            if not require_complete and oldest is not None and oldest < since:
                 break
             page += 1
         _record_cache_many(path, user_login, full_name, rows_for_cache)
@@ -480,13 +522,14 @@ def _collect_repo_times(
     c: httpx.Client,
 ) -> list[datetime]:
     times: list[datetime] = []
-    for _sha, dta in iter_commits(
+    for _sha, dta in _iter_commit_rows(
         user_login,
         repo["full_name"],
         repo["default_branch"],
         since=since,
         until=until,
         client=c,
+        require_complete=True,
     ):
         times.append(dta)
     return times
@@ -541,15 +584,18 @@ def public_commit_time_series(
     in each, so ``commit_seen`` is an audit log rather than a cross-repo dedup filter.
     When ``use_commit_cache`` is True, reuses on-disk series keyed by
     (user, repo, since) under ``output/github_data/commit_series/`` (or
-    ``SUNSPOT_COMMIT_SERIES``) and fetches only the newly extended tail when
-    ``until`` grows. Legacy exact-window files
+    ``SUNSPOT_COMMIT_SERIES``) and fetches only the uncovered tail. Counts for
+    the open UTC day are provisional and refreshed on the next run. Legacy exact-window files
     ``{repo}__{since}__{until}.csv`` (and the old
     ``~/.cache/sunspot/commit_series/`` tree) are still read for cache hits;
     new writes go to the project-local tree.
     """
     repos = list_public_repos(user_login)
     s0 = since or date(2000, 1, 1)
-    u0 = until or utc_today()
+    today = utc_today()
+    u0 = until or today
+    # A long fetch may cross midnight. Only days closed at its start are complete.
+    complete_until = min(u0, today - timedelta(days=1))
     nrepos = len(repos)
     _LOG.info(
         "commits: %s repos, window %s..%s (disk cache %s)",
@@ -616,17 +662,20 @@ def public_commit_time_series(
                 tms = []
             all_times.extend(tms)
             new_daily = to_daily_commit_counts(tms)
-            if prior is not None:
-                daily = pd.concat([prior, new_daily]).groupby(level=0).sum().sort_index()
-                daily.name = "commits"
-            else:
-                daily = new_daily
+            daily = new_daily
+            if prior is not None and not prior.empty:
+                if failed:
+                    daily = prior
+                else:
+                    # Replace the entire refreshed interval, including newly empty days.
+                    prefix = prior[prior.index < pd.Timestamp(fetch_since)]
+                    daily = pd.concat([prefix, new_daily])
             daily_ri = _reindex_commits(daily, s0, u0)
             n_in_window = int(daily.sum())
             n_api += 1
             if use_commit_cache and not failed:
                 try:
-                    save_commit_series_cache(daily, user_login, fn, s0, u0, root=None)
+                    save_commit_series_cache(daily, user_login, fn, s0, complete_until, root=None)
                 except OSError as e:
                     _LOG.debug("commit cache write failed %s: %s", fn, e)
             out[fn] = daily_ri
