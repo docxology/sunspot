@@ -8,6 +8,7 @@ declared in `pyproject.toml`.
 
 ### Fixed
 
+- Clip time series using the UTC calendar day of timezone-aware bounds.
 - Refresh provisional UTC commit counts without double counting. Preserve
   cached rows across incomplete requests and prevent stale legacy files,
   empty stable CSVs or invalid metadata from marking provisional counts complete.
