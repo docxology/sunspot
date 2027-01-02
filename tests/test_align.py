@@ -95,6 +95,21 @@ def test_clip_to_window_includes_the_full_utc_day() -> None:
         pd.testing.assert_series_equal(result, series.iloc[:1])
 
 
+def test_clip_to_window_uses_the_utc_day_of_timezone_aware_bounds() -> None:
+    utc = pd.to_datetime(
+        ["2020-01-01T23:59Z", "2020-01-02T00:00Z", "2020-01-02T23:59Z", "2020-01-03T00:00Z"],
+        utc=True,
+    )
+    since = pd.Timestamp("2020-01-01T20:00:00-05:00")
+    until = pd.Timestamp("2020-01-03T01:00:00+05:00")
+
+    for index in (utc.tz_localize(None), utc.tz_convert("America/New_York")):
+        series = pd.Series([1, 2, 3, 4], index=index, name="synthetic")
+        pd.testing.assert_series_equal(clip_to_window(series, since, until), series.iloc[1:3])
+        pd.testing.assert_series_equal(clip_to_window(series, since, None), series.iloc[1:])
+        pd.testing.assert_series_equal(clip_to_window(series, None, until), series.iloc[:3])
+
+
 def test_clip_to_window_none_bounds_are_unbounded() -> None:
     s = _s(list(range(5)))
     assert list(clip_to_window(s, None, None).values) == list(range(5))
