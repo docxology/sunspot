@@ -54,10 +54,10 @@ def _discover_latest_cohort_run_for_regenerate() -> Path | None:
         if not rep.is_file() or not wide.is_file():
             continue
         try:
-            kind = json.loads(rep.read_text(encoding="utf-8")).get("report_kind")
-            if kind != "cohort":
-                continue
-        except (OSError, ValueError, json.JSONDecodeError):
+            metadata = json.loads(rep.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(metadata, dict) or metadata.get("report_kind") != "cohort":
             continue
         try:
             mtime = rep.stat().st_mtime
