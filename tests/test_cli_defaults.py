@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from os import utime
 from pathlib import Path
 
 import numpy as np
@@ -78,6 +79,28 @@ def test_until_defaults_to_today(tmp_path: Path, monkeypatch) -> None:
     )
     assert result.exit_code == 0, result.output
     assert (out / "statistics" / "report.json").is_file()
+
+
+def test_discover_latest_cohort_skips_unusable_metadata(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    root = Path("output") / "correlate"
+    for name, metadata, timestamp in [
+        ("a-array", "[]", 40),
+        ("b-invalid-json", "{", 30),
+        ("c-other-kind", '{"report_kind": "single"}', 25),
+        ("d-older-cohort", '{"report_kind": "cohort"}', 10),
+        ("e-newer-cohort", '{"report_kind": "cohort"}', 20),
+    ]:
+        directory = root / name
+        report = directory / "statistics" / "report.json"
+        report.parent.mkdir(parents=True)
+        report.write_text(metadata, encoding="utf-8")
+        utime(report, (timestamp, timestamp))
+        wide = directory / "data" / "commits" / "daily_users_wide.csv"
+        wide.parent.mkdir(parents=True)
+        wide.write_text("date,user\n", encoding="utf-8")
+
+    assert cli_mod._discover_latest_cohort_run_for_regenerate() == root / "e-newer-cohort"
 
 
 def test_utc_today_uses_utc_calendar_date(monkeypatch) -> None:
